@@ -6,251 +6,320 @@
     {
       "Name": "Sit",
       "Row": 0,
-      "Frames": 4,
-      "Fps": 1.07,
+      "Frames": 8,
+      "Fps": 2.63,
       "DurationsMs": [
-        1700,
-        380,
-        1500,
-        150
+        1200,
+        110,
+        110,
+        110,
+        1300,
+        60,
+        90,
+        60
       ]
     },
     {
       "Name": "Walk",
       "Row": 1,
-      "Frames": 4,
-      "Fps": 8,
+      "Frames": 8,
+      "Fps": 15.87,
       "DurationsMs": [
-        125,
-        125,
-        125,
-        125
+        63,
+        63,
+        63,
+        63,
+        63,
+        63,
+        63,
+        63
       ]
     },
     {
       "Name": "Sleep",
       "Row": 2,
-      "Frames": 2,
-      "Fps": 0.91,
+      "Frames": 6,
+      "Fps": 1.88,
       "DurationsMs": [
-        1100,
-        1100
+        600,
+        500,
+        500,
+        600,
+        500,
+        500
       ]
     },
     {
       "Name": "Think",
       "Row": 3,
-      "Frames": 2,
-      "Fps": 1.92,
+      "Frames": 6,
+      "Fps": 3.33,
       "DurationsMs": [
-        520,
-        520
+        300,
+        300,
+        300,
+        200,
+        400,
+        300
       ]
     },
     {
       "Name": "Talk",
       "Row": 4,
-      "Frames": 2,
-      "Fps": 5.56,
+      "Frames": 6,
+      "Fps": 9.52,
       "DurationsMs": [
-        180,
-        180
+        100,
+        100,
+        110,
+        100,
+        100,
+        120
       ]
     },
     {
       "Name": "Happy",
       "Row": 5,
-      "Frames": 2,
-      "Fps": 1,
+      "Frames": 6,
+      "Fps": 4.38,
       "DurationsMs": [
-        700,
-        1300
+        300,
+        200,
+        90,
+        90,
+        90,
+        600
       ]
     },
     {
       "Name": "Confused",
       "Row": 6,
-      "Frames": 2,
-      "Fps": 2.38,
+      "Frames": 6,
+      "Fps": 5.26,
       "DurationsMs": [
-        420,
-        420
+        120,
+        120,
+        300,
+        300,
+        150,
+        150
       ]
     },
     {
       "Name": "Point",
       "Row": 7,
-      "Frames": 2,
-      "Fps": 2.63,
-      "DurationsMs": [
-        380,
-        380
-      ]
-    },
-    {
-      "Name": "Crouch",
-      "Row": 8,
-      "Frames": 1,
-      "Fps": 8.33,
-      "DurationsMs": [
-        120
-      ]
-    },
-    {
-      "Name": "Jump",
-      "Row": 9,
-      "Frames": 2,
-      "Fps": 9.09,
-      "DurationsMs": [
-        110,
-        110
-      ]
-    },
-    {
-      "Name": "Fall",
-      "Row": 10,
-      "Frames": 2,
-      "Fps": 9.09,
-      "DurationsMs": [
-        110,
-        110
-      ]
-    },
-    {
-      "Name": "ReachUp",
-      "Row": 11,
-      "Frames": 2,
-      "Fps": 3.85,
-      "DurationsMs": [
-        260,
-        260
-      ]
-    },
-    {
-      "Name": "ReachDown",
-      "Row": 12,
-      "Frames": 2,
-      "Fps": 3.85,
-      "DurationsMs": [
-        260,
-        260
-      ]
-    },
-    {
-      "Name": "Purr",
-      "Row": 13,
       "Frames": 4,
-      "Fps": 3.85,
-      "DurationsMs": [
-        260,
-        260,
-        260,
-        260
-      ]
-    },
-    {
-      "Name": "Eat",
-      "Row": 14,
-      "Frames": 4,
-      "Fps": 4.35,
-      "DurationsMs": [
-        240,
-        220,
-        240,
-        220
-      ]
-    },
-    {
-      "Name": "Smug",
-      "Row": 15,
-      "Frames": 2,
-      "Fps": 2.5,
-      "DurationsMs": [
-        400,
-        400
-      ]
-    },
-    {
-      "Name": "Sad",
-      "Row": 16,
-      "Frames": 2,
-      "Fps": 1.11,
-      "DurationsMs": [
-        900,
-        900
-      ]
-    },
-    {
-      "Name": "Hug",
-      "Row": 17,
-      "Frames": 2,
-      "Fps": 3.33,
-      "DurationsMs": [
-        300,
-        300
-      ]
-    },
-    {
-      "Name": "Nudge",
-      "Row": 18,
-      "Frames": 2,
-      "Fps": 4.55,
-      "DurationsMs": [
-        220,
-        220
-      ]
-    },
-    {
-      "Name": "Tug",
-      "Row": 19,
-      "Frames": 2,
       "Fps": 5,
       "DurationsMs": [
+        200,
+        200,
         200,
         200
       ]
     },
     {
-      "Name": "PullDot",
-      "Row": 20,
-      "Frames": 2,
+      "Name": "Crouch",
+      "Row": 8,
+      "Frames": 3,
+      "Fps": 2.73,
+      "DurationsMs": [
+        50,
+        50,
+        1000
+      ]
+    },
+    {
+      "Name": "Jump",
+      "Row": 9,
+      "Frames": 4,
+      "Fps": 12.5,
+      "DurationsMs": [
+        80,
+        80,
+        80,
+        80
+      ]
+    },
+    {
+      "Name": "Fall",
+      "Row": 10,
+      "Frames": 4,
+      "Fps": 12.5,
+      "DurationsMs": [
+        80,
+        80,
+        80,
+        80
+      ]
+    },
+    {
+      "Name": "ReachUp",
+      "Row": 11,
+      "Frames": 4,
+      "Fps": 7.69,
+      "DurationsMs": [
+        130,
+        130,
+        130,
+        130
+      ]
+    },
+    {
+      "Name": "ReachDown",
+      "Row": 12,
+      "Frames": 4,
+      "Fps": 7.69,
+      "DurationsMs": [
+        130,
+        130,
+        130,
+        130
+      ]
+    },
+    {
+      "Name": "Purr",
+      "Row": 13,
+      "Frames": 6,
       "Fps": 4.55,
       "DurationsMs": [
+        220,
+        220,
+        220,
+        220,
         220,
         220
       ]
     },
     {
+      "Name": "Eat",
+      "Row": 14,
+      "Frames": 6,
+      "Fps": 4.76,
+      "DurationsMs": [
+        220,
+        200,
+        240,
+        200,
+        200,
+        200
+      ]
+    },
+    {
+      "Name": "Smug",
+      "Row": 15,
+      "Frames": 6,
+      "Fps": 4,
+      "DurationsMs": [
+        250,
+        250,
+        250,
+        250,
+        250,
+        250
+      ]
+    },
+    {
+      "Name": "Sad",
+      "Row": 16,
+      "Frames": 6,
+      "Fps": 3.16,
+      "DurationsMs": [
+        450,
+        220,
+        220,
+        220,
+        220,
+        570
+      ]
+    },
+    {
+      "Name": "Hug",
+      "Row": 17,
+      "Frames": 4,
+      "Fps": 6.67,
+      "DurationsMs": [
+        150,
+        150,
+        150,
+        150
+      ]
+    },
+    {
+      "Name": "Nudge",
+      "Row": 18,
+      "Frames": 4,
+      "Fps": 9.09,
+      "DurationsMs": [
+        110,
+        110,
+        110,
+        110
+      ]
+    },
+    {
+      "Name": "Tug",
+      "Row": 19,
+      "Frames": 4,
+      "Fps": 10,
+      "DurationsMs": [
+        100,
+        100,
+        100,
+        100
+      ]
+    },
+    {
+      "Name": "PullDot",
+      "Row": 20,
+      "Frames": 4,
+      "Fps": 9.09,
+      "DurationsMs": [
+        110,
+        110,
+        110,
+        110
+      ]
+    },
+    {
       "Name": "Climb",
       "Row": 21,
-      "Frames": 5,
-      "Fps": 4.24,
+      "Frames": 8,
+      "Fps": 6.78,
       "DurationsMs": [
-        260,
-        220,
-        220,
-        220,
-        260
+        170,
+        140,
+        140,
+        140,
+        140,
+        140,
+        140,
+        170
       ]
     },
     {
       "Name": "Pinch",
       "Row": 22,
-      "Frames": 2,
-      "Fps": 4.17,
+      "Frames": 4,
+      "Fps": 8.33,
       "DurationsMs": [
-        240,
-        240
+        120,
+        120,
+        120,
+        120
       ]
     },
     {
       "Name": "Sulk",
       "Row": 23,
-      "Frames": 2,
-      "Fps": 0.95,
+      "Frames": 6,
+      "Fps": 1.82,
       "DurationsMs": [
-        1400,
-        700
+        1200,
+        300,
+        600,
+        500,
+        300,
+        400
       ]
     }
   ]

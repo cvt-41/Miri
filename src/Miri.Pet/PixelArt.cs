@@ -138,8 +138,26 @@ internal static class PixelArt
         "xonnno",
     };
 
+    private static readonly string[] EyesHalf = // lids halfway down (between open and blink)
+    {
+        "wwww____wwww",
+        "oooo____oooo",
+        "ghpg____ghpg",
+        "wggw____wggw",
+    };
+    private static readonly string[] EyesLookUp = // pupils rolled up: thinking
+    {
+        "wggw____wggw",
+        "gpph____gpph",
+        "geeg____geeg",
+        "wggw____wggw",
+    };
+    private static readonly string[] EyesNone = Array.Empty<string>(); // keep the head's own eyes
+    private static readonly string[] MouthSmall = { "woooow", "wwooww" }; // x=11, y=14: half-open
+
     private static readonly string[] Blush = { "n" };
 
+    private static readonly string[] ThinkDots1 = { "oo", "oo" };
     private static readonly string[] ThinkDots2 = { "oo.oo", "oo.oo" };
     private static readonly string[] ThinkDots3 = { "oo.oo.oo", "oo.oo.oo" };
 
@@ -462,71 +480,91 @@ internal static class PixelArt
     {
         var list = new List<AnimDef>
         {
-            new("Sit", new[] { 1700, 380, 1500, 150 }, new()
-            {
-                SitFrame().Pixels(),
-                SitFrame(c => c.Stamp(TailFlick, 24, 20)).Pixels(),
-                SitFrame().Pixels(),
-                SitFrame(c => c.Stamp(EyesBlink, 8, 9)).Pixels(),
-            }),
-            new("Walk", new[] { 125, 125, 125, 125 }, new()
-            {
-                WalkFrame(0).Pixels(), WalkFrame(1).Pixels(), WalkFrame(2).Pixels(), WalkFrame(3).Pixels(),
-            }),
-            new("Sleep", new[] { 1100, 1100 }, new()
-            {
-                SleepFrame(false).Pixels(), SleepFrame(true).Pixels(),
-            }),
-            new("Think", new[] { 520, 520 }, new()
-            {
-                SitFrame(c => c.Stamp(ThinkDots2, 23, 0)).Pixels(),
-                SitFrame(c => { c.Stamp(EarTwitchLeft, 4, 3); c.Stamp(ThinkDots3, 23, 0); }).Pixels(),
-            }),
-            new("Talk", new[] { 180, 180 }, new()
-            {
-                SitFrame().Pixels(),
-                SitFrame(c => c.Stamp(MouthOpen, 11, 14)).Pixels(),
-            }),
-            new("Happy", new[] { 700, 1300 }, new()
-            {
-                SitFrame(c => { c.Stamp(EyesNarrow, 8, 9); c.Stamp(Blush, 8, 13); c.Stamp(Blush, 19, 13); }).Pixels(),
-                SitFrame(c => { c.Stamp(EyesHappy, 8, 9); c.Stamp(Blush, 8, 13); c.Stamp(Blush, 19, 13); }).Pixels(),
-            }),
-            new("Confused", new[] { 420, 420 }, new()
-            {
-                ConfusedFrame(0).Pixels(), ConfusedFrame(1).Pixels(),
-            }),
-            new("Point", new[] { 380, 380 }, new()
-            {
-                PointFrame(0).Pixels(), PointFrame(1).Pixels(),
-            }),
-            new("Crouch", new[] { 120 }, new() { CrouchFrame().Pixels() }),
-            new("Jump", new[] { 110, 110 }, new() { JumpFrame(0).Pixels(), JumpFrame(1).Pixels() }),
-            new("Fall", new[] { 110, 110 }, new() { FallFrame(0).Pixels(), FallFrame(1).Pixels() }),
-            new("ReachUp", new[] { 260, 260 }, new() { ReachUpFrame(0).Pixels(), ReachUpFrame(1).Pixels() }),
-            new("ReachDown", new[] { 260, 260 }, new() { ReachDownFrame(0).Pixels(), ReachDownFrame(1).Pixels() }),
-            new("Purr", new[] { 260, 260, 260, 260 }, new()
-            {
-                PurrFrame(0).Pixels(), PurrFrame(1).Pixels(), PurrFrame(2).Pixels(), PurrFrame(3).Pixels(),
-            }),
-            new("Eat", new[] { 240, 220, 240, 220 }, new()
-            {
-                EatFrame(0).Pixels(), EatFrame(1).Pixels(), EatFrame(2).Pixels(), EatFrame(3).Pixels(),
-            }),
-            new("Smug", new[] { 400, 400 }, new() { SmugFrame(0).Pixels(), SmugFrame(1).Pixels() }),
-            new("Sad", new[] { 900, 900 }, new() { SadFrame(0).Pixels(), SadFrame(1).Pixels() }),
-            new("Hug", new[] { 300, 300 }, new() { HugFrame(0).Pixels(), HugFrame(1).Pixels() }),
-            new("Nudge", new[] { 220, 220 }, new() { NudgeFrame(0).Pixels(), NudgeFrame(1).Pixels() }),
-            new("Tug", new[] { 200, 200 }, new() { TugFrame(0).Pixels(), TugFrame(1).Pixels() }),
-            new("Climb", new[] { 260, 220, 220, 220, 260 }, new()
-            {
-                ClimbFrame(25).Pixels(), ClimbFrame(19).Pixels(), ClimbFrame(12).Pixels(), ClimbFrame(5).Pixels(), ClimbFrame(0).Pixels(),
-            }),
-            new("PullDot", new[] { 220, 220 }, new() { TugFrame(0, SeekDot).Pixels(), TugFrame(1, SeekDot).Pixels() }),
-            new("Pinch", new[] { 240, 240 }, new() { PinchFrame(0).Pixels(), PinchFrame(1).Pixels() }),
-            new("Sulk", new[] { 1400, 700 }, new() { SulkFrame(0).Pixels(), SulkFrame(1).Pixels() }),
+            // Durations: one entry per frame; the frame count comes from the array length.
+            Anim("Sit", new[] { 1200, 110, 110, 110, 1300, 60, 90, 60 }, SitIdleFrame),
+            Anim("Walk", Enumerable.Repeat(63, 8).ToArray(), WalkFrame), // same ~500 ms cycle as before, so feet match ground speed
+            Anim("Sleep", new[] { 600, 500, 500, 600, 500, 500 }, SleepFrame),
+            Anim("Think", new[] { 300, 300, 300, 200, 400, 300 }, ThinkFrame),
+            Anim("Talk", new[] { 100, 100, 110, 100, 100, 120 }, TalkFrame),
+            Anim("Happy", new[] { 300, 200, 90, 90, 90, 600 }, HappyFrame),
+            Anim("Confused", new[] { 120, 120, 300, 300, 150, 150 }, ConfusedFrame),
+            Anim("Point", new[] { 200, 200, 200, 200 }, PointFrame),
+            Anim("Crouch", new[] { 50, 50, 1000 }, CrouchFrame), // squashes down, then holds
+            Anim("Jump", new[] { 80, 80, 80, 80 }, JumpFrame),
+            Anim("Fall", new[] { 80, 80, 80, 80 }, FallFrame),
+            Anim("ReachUp", new[] { 130, 130, 130, 130 }, ReachUpFrame),
+            Anim("ReachDown", new[] { 130, 130, 130, 130 }, ReachDownFrame),
+            Anim("Purr", Enumerable.Repeat(220, 6).ToArray(), PurrFrame),
+            Anim("Eat", new[] { 220, 200, 240, 200, 200, 200 }, EatFrame),
+            Anim("Smug", Enumerable.Repeat(250, 6).ToArray(), SmugFrame),
+            Anim("Sad", new[] { 450, 220, 220, 220, 220, 570 }, SadFrame), // < 2 s, the time it's played
+            Anim("Hug", new[] { 150, 150, 150, 150 }, f => HugFrame(f)),
+            Anim("Nudge", new[] { 110, 110, 110, 110 }, NudgeFrame),
+            Anim("Tug", new[] { 100, 100, 100, 100 }, f => TugFrame(f)),
+            Anim("Climb", new[] { 170, 140, 140, 140, 140, 140, 140, 170 }, ClimbFrame), // < 1.25 s, the time it's played
+            Anim("PullDot", new[] { 110, 110, 110, 110 }, f => TugFrame(f, SeekDot)),
+            Anim("Pinch", new[] { 120, 120, 120, 120 }, PinchFrame),
+            Anim("Sulk", new[] { 1200, 300, 600, 500, 300, 400 }, SulkFrame),
         };
         return list;
+    }
+
+    private static AnimDef Anim(string name, int[] durationsMs, Func<int, Canvas> frame) =>
+        new(name, durationsMs, Enumerable.Range(0, durationsMs.Length).Select(f => frame(f).Pixels()).ToList());
+
+    // Idle: tail double-flick, a long rest, then a soft blink (half-closed, closed, half-closed).
+    private static Canvas SitIdleFrame(int f) => SitFrame(c =>
+    {
+        if (f is 1 or 3) c.Stamp(TailFlick, 24, 20);
+        if (f is 5 or 7) c.Stamp(EyesHalf, 8, 9);
+        if (f == 6) c.Stamp(EyesBlink, 8, 9);
+    });
+
+    // Dots appear one by one, an ear twitches, then she looks up while the dots fade.
+    private static Canvas ThinkFrame(int f) => SitFrame(c =>
+    {
+        if (f == 0) c.Stamp(ThinkDots1, 23, 0);
+        if (f == 1) c.Stamp(ThinkDots2, 23, 0);
+        if (f is 2 or 3 or 4) c.Stamp(ThinkDots3, 23, 0);
+        if (f == 3) c.Stamp(EarTwitchLeft, 4, 3);
+        if (f >= 4) c.Stamp(EyesLookUp, 8, 9);
+    });
+
+    // Mouth shapes closed / small / open with a small head bob on the open vowels.
+    private static Canvas TalkFrame(int f)
+    {
+        int[] mouth = { 0, 1, 2, 1, 0, 2 }; // 0 closed, 1 small, 2 open
+        int bob = mouth[f] == 2 ? 1 : 0;
+        var head = SideHead(EyesNone);
+        if (mouth[f] == 1) head.Stamp(MouthSmall, 11, 14);
+        if (mouth[f] == 2) head.Stamp(MouthOpen, 11, 14);
+        return SitWithHead(head, bob);
+    }
+
+    // Eyes squint, close happily, then a little hop (whole body lifts) and a sparkle.
+    private static Canvas HappyFrame(int f)
+    {
+        int[] hop = { 0, 0, 1, 2, 1, 0 };
+        var sit = SitFrame(c =>
+        {
+            c.Stamp(f == 0 ? EyesNarrow : EyesHappy, 8, 9);
+            c.Stamp(Blush, 8, 13); c.Stamp(Blush, 19, 13);
+            if (f is 2 or 3) c.Stamp(TailFlick, 24, 20);
+            if (f == 5) c.Stamp(SparkleSmall, 25, 3);
+        });
+        var c = new Canvas();
+        c.StampCanvas(sit, 0, -hop[f]);
+        return c;
+    }
+
+    // Sitting body with a separately drawn head shifted down by bob (chin reopened into the chest).
+    private static Canvas SitWithHead(Canvas head, int bob)
+    {
+        var c = new Canvas();
+        c.Stamp(SitBody, 0, 17);
+        c.StampCanvas(head, 0, bob);
+        c.Stamp(new[] { ".......ooowwwwwwwwooo" }, 0, 17 + bob);
+        return c;
     }
 
     private static Canvas SitFrame(Action<Canvas>? patch = null)
@@ -541,18 +579,20 @@ internal static class PixelArt
     private static Canvas WalkFrame(int f)
     {
         var c = new Canvas();
-        int bob = (f % 2 == 1) ? -1 : 0;
-        (int backNear, int backFar, int frontNear, int frontFar) = f switch
-        {
-            0 => (1, 7, 18, 13),
-            2 => (7, 1, 13, 18),
-            _ => (4, 5, 16, 15),
-        };
-        c.Stamp(LegFar, backFar, 25);
-        c.Stamp(LegFar, frontFar, 25);
-        c.Stamp(LegNear, backNear, 25);
-        c.Stamp(LegNear, frontNear, 25);
-        c.Stamp(f % 2 == 1 ? WalkTailFlick : WalkTail, 0, 6 + bob);
+        // 8-frame trot: diagonal pairs (backNear+frontFar, backFar+frontNear) swing together.
+        // Frames 0/4 = contact, 2/6 = passing (body up). The pair moving forward lifts 1 px.
+        int[] bn = { 1, 2, 4, 6, 7, 6, 4, 2 };
+        int[] ff = { 13, 14, 16, 17, 18, 17, 16, 14 };
+        int[] bf = { 7, 6, 4, 2, 1, 2, 4, 6 };
+        int[] fn = { 18, 17, 16, 14, 13, 14, 16, 17 };
+        bool pairALifts = f is 1 or 2 or 3, pairBLifts = f is 5 or 6 or 7;
+        int liftA = pairALifts ? (f == 2 ? -2 : -1) : 0, liftB = pairBLifts ? (f == 6 ? -2 : -1) : 0;
+        int bob = (f % 4 is 2 or 3) ? -1 : 0;
+        c.Stamp(LegFar, bf[f], 25 + liftB);
+        c.Stamp(LegFar, ff[f], 25 + liftA);
+        c.Stamp(LegNear, bn[f], 25 + liftA);
+        c.Stamp(LegNear, fn[f], 25 + liftB);
+        c.Stamp(f % 4 is 1 or 2 ? WalkTailFlick : WalkTail, 0, 6 + bob);
         c.Stamp(WalkBody, 0, 15 + bob);
 
         var head = new Canvas();
@@ -562,8 +602,10 @@ internal static class PixelArt
         return c;
     }
 
-    private static Canvas SleepFrame(bool breathIn)
+    // Slow breath: out, out, in, in (held), in, out, with the Zs drifting up and out.
+    private static Canvas SleepFrame(int f)
     {
+        bool breathIn = f is 2 or 3 or 4;
         var c = new Canvas();
         c.Stamp(Loaf, 0, 18);
         if (breathIn) c.Stamp(LoafBreath, 0, 17);
@@ -575,20 +617,18 @@ internal static class PixelArt
         c.StampCanvas(head, -3, 12);
         c.Stamp(SleepPaws, 0, 29);
 
-        if (breathIn)
-        {
-            c.Stamp(ZSmall, 21, 11);
-            c.Stamp(ZBig, 25, 4);
-        }
-        else
-        {
-            c.Stamp(ZSmall, 22, 10);
-        }
+        // small Z rises from her head; the big Z appears higher up and drifts away
+        (int x, int y)[] zs = { (22, 10), (22, 9), (21, 11), (22, 9), (23, 8), (23, 7) };
+        c.Stamp(ZSmall, zs[f].x, zs[f].y);
+        if (f is 3 or 4) c.Stamp(ZBig, 25, 4);
+        if (f == 5) c.Stamp(ZBig, 26, 2);
         return c;
     }
 
     private static Canvas ConfusedFrame(int f)
     {
+        double[] tilt = { -0.08, -0.16, -0.2, -0.2, -0.16, -0.12 };
+        int[] qy = { 3, 2, 2, 3, 3, 2 };
         var body = new Canvas();
         body.Stamp(SitBody, 0, 17);
         // fill the chest top so the sheared head never leaves a hole
@@ -599,17 +639,18 @@ internal static class PixelArt
         head.Stamp(EyesWide, 8, 9);
         // open the chin into the chest (like the sitting pose)
         head.Stamp(new[] { "wwwwwwww" }, 10, 17);
-        var tilted = head.ShearY(13.5, -0.16);
+        var tilted = head.ShearY(13.5, tilt[f]);
         body.StampCanvas(tilted, 0, 0);
 
-        body.Stamp(Question, 25, f == 0 ? 3 : 2);
+        body.Stamp(Question, 25, qy[f]);
         return body;
     }
 
     private static Canvas PointFrame(int f)
     {
+        int[] y = { 14, 13, 12, 13 };
         var c = SitFrame();
-        c.Stamp(PawRaised, 18, 13 - f);
+        c.Stamp(PawRaised, 18, y[f]);
         return c;
     }
 
@@ -622,24 +663,27 @@ internal static class PixelArt
     }
 
     // Squashed walk pose: body and head 3-4 px lower, paws splayed and tucked.
-    private static Canvas CrouchFrame()
+    // f: 0 half-way down, 1 down, 2 deepest (held).
+    private static Canvas CrouchFrame(int f)
     {
+        int d = f - 1; // -1, 0, +1 px relative to the original crouch
         var c = new Canvas();
         c.Stamp(Shade(PawTuck), 6, 29);
         c.Stamp(Shade(PawTuck), 14, 29);
         c.Stamp(PawTuck, 0, 29);
         c.Stamp(PawTuck, 19, 29);
-        c.Stamp(WalkTail, 0, 8);
-        c.Stamp(WalkBody, 0, 17);
-        c.StampCanvas(SideHead(EyesLookRight), 7, 8);
+        c.Stamp(WalkTail, 0, 8 + d);
+        c.Stamp(WalkBody, 0, 17 + d);
+        c.StampCanvas(SideHead(EyesLookRight), 7, 8 + d);
         return c;
     }
 
     // Going up: body tilted up to the right, hind legs pushing down-back, front paws reaching up, tail trailing.
-    private static Canvas JumpFrame(int f)
+    private static Canvas JumpFrame(int frame)
     {
+        int f = new[] { 0, 1, 2, 1 }[frame]; // legs push, stretch, tuck back
         var c = new Canvas();
-        c.Stamp(FlipV(f == 0 ? WalkTail : WalkTailFlick), 0, 17);
+        c.Stamp(FlipV(frame % 2 == 0 ? WalkTail : WalkTailFlick), 0, 17);
         c.Stamp(Shade(LegBackDown), 8, 21 + f);
         c.Stamp(LegBackDown, 4, 22 + f);
         var body = new Canvas();
@@ -652,10 +696,11 @@ internal static class PixelArt
     }
 
     // Going down: legs spread for landing, ears and tail blown up.
-    private static Canvas FallFrame(int f)
+    private static Canvas FallFrame(int frame)
     {
+        int f = new[] { 0, 1, 2, 1 }[frame]; // legs paddle down for the landing
         var c = new Canvas();
-        c.Stamp(f == 0 ? WalkTail : WalkTailFlick, 2, 2);
+        c.Stamp(frame % 2 == 0 ? WalkTail : WalkTailFlick, 2, 2);
         c.Stamp(Shade(LegBackDown), 4, 21);
         c.Stamp(Shade(LegFrontDown), 12, 21);
         c.Stamp(LegBackDown, 0, 22 + f);
@@ -663,7 +708,7 @@ internal static class PixelArt
         c.Stamp(WalkBody, 2, 12);
         c.StampCanvas(SideHead(EyesLookRight), 7, 2);
         // ear tips stretched up by the air
-        c.Stamp(new[] { "o..............o" }, 13, 4 - f);
+        c.Stamp(new[] { "o..............o" }, 13, 4 - frame % 2);
         c.Stamp(new[] { "o..............o" }, 13, 3);
         return c;
     }
@@ -676,7 +721,7 @@ internal static class PixelArt
         c.Stamp(new[] { "........owwwwwwwwwso", "........owwwwwwwwwso" }, 0, 15);
         c.StampCanvas(SideHead(EyesLookRight), 0, -2);
         c.Stamp(new[] { ".......ooowwwwwwwwooo" }, 0, 15);
-        c.Stamp(ArmUp, 17, 1 - f);
+        c.Stamp(ArmUp, 17, new[] { 2, 1, 0, 1 }[f]);
         return c;
     }
 
@@ -710,7 +755,7 @@ internal static class PixelArt
         c.Stamp(Enumerable.Repeat("xxxxxxx", 11).ToArray(), 23, 20);   // tail tucked so the paw reads
         c.Stamp(EyesDownRight, 8, 9);
         c.Stamp(Blush, 8, 13); c.Stamp(Blush, 19, 13);
-        c.Stamp(ArmTap, 18, f == 0 ? 21 : 19);   // frame 1: paw lifted between taps
+        c.Stamp(ArmTap, 18, new[] { 21, 20, 19, 20 }[f]);   // paw lifts between taps
     });
 
     // Being petted: eyes closed, blush, head bobbing, hearts floating up and shrinking.
@@ -726,17 +771,20 @@ internal static class PixelArt
         c.Stamp(new[] { ".......ooowwwwwwwwooo" }, 0, 17 + bob); // reopen the chin into the chest
         c.Stamp(PurrLine, 0, bob == 0 ? 22 : 25);
         Heart(c, 23, f);
-        Heart(c, 27, f + 2);
+        Heart(c, 27, f + 3);
         return c;
     }
 
+    // A heart floats up over 6 frames, shrinking as it rises.
     private static void Heart(Canvas c, int x, int phase)
     {
-        switch (phase % 4)
+        switch (phase % 6)
         {
-            case 0: c.Stamp(HeartBig, x, 9); break;
-            case 1: c.Stamp(HeartBig, x, 7); break;
-            case 2: c.Stamp(HeartSmall, x + 1, 5); break;
+            case 0: c.Stamp(HeartBig, x, 10); break;
+            case 1: c.Stamp(HeartBig, x, 9); break;
+            case 2: c.Stamp(HeartBig, x, 7); break;
+            case 3: c.Stamp(HeartSmall, x + 1, 6); break;
+            case 4: c.Stamp(HeartSmall, x + 1, 4); break;
             default: c.Stamp(HeartTiny, x + 2, 3); break;
         }
     }
@@ -747,10 +795,11 @@ internal static class PixelArt
         var c = new Canvas();
         c.Stamp(WalkTail, 0, 8);
         c.Stamp(WalkBody, 0, 17);
-        bool dip = f % 2 == 1;
+        int[] headY = { 12, 13, 12, 13, 14, 13 }; // bite, chew, deeper bite
+        bool dip = headY[f] > 12;
         var head = SideHead(dip ? EyesHappy : EyesNarrow);
         if (f == 2) head.Stamp(MouthOpen, 11, 14);
-        c.StampCanvas(head, 8, dip ? 13 : 12);
+        c.StampCanvas(head, 8, headY[f]);
         c.Stamp(Shade(PawTuck), 5, 29);
         c.Stamp(PawTuck, 0, 29);
         c.Stamp(PawTuck, 13, 29);
@@ -767,7 +816,8 @@ internal static class PixelArt
         c.Stamp(EarsFlat, 3, 3);
         c.Stamp(EyesSad, 8, 9);
         c.Stamp(MouthFrown, 11, 14);
-        c.Stamp(Tear, 9, f == 0 ? 13 : 14);
+        if (f is >= 1 and <= 4) c.Stamp(Tear, 9, 12 + f);   // the tear rolls down, then is gone
+        if (f == 5) c.Stamp(EyesHalf, 8, 9);                // a slow, sad blink
     });
 
     // Paws wrapped around the pointer, eyes shut, blushing; a heart pops up on the squeeze.
@@ -775,11 +825,13 @@ internal static class PixelArt
     {
         c.Stamp(EyesHappy, 8, 9);
         c.Stamp(Blush, 8, 13); c.Stamp(Blush, 19, 13);
-        int y = f == 0 ? 19 : 18;                 // squeeze: pointer and paws lift a pixel
+        int y = new[] { 19, 18, 18, 19 }[f];      // squeeze: pointer and paws lift a pixel
         c.Stamp(Pointer, 12, y);
         c.Stamp(PawBlob, 8, y + 3);
         c.Stamp(PawBlob, 16, y + 3);
-        if (f == 0) c.Stamp(HeartSmall, 23, 4); else c.Stamp(HeartBig, 23, 2);
+        if (f == 1) c.Stamp(HeartBig, 23, 2);
+        else if (f == 2) c.Stamp(HeartBig, 23, 1);
+        else c.Stamp(HeartSmall, 23, f == 0 ? 4 : 3);
     });
 
     // Rubbing her head on it: the head tips sideways and back, happy and blushing.
@@ -791,14 +843,17 @@ internal static class PixelArt
         var head = SideHead(EyesHappy);
         head.Stamp(Blush, 8, 13); head.Stamp(Blush, 19, 13);
         head.Stamp(new[] { "wwwwwwww" }, 10, 17);
-        c.StampCanvas(head.ShearY(13.5, f == 0 ? 0.12 : 0.2), f, 0);
-        c.Stamp(Swish, 25, 9 + f);
+        double[] k = { 0.12, 0.16, 0.2, 0.16 };
+        int[] dx = { 0, 0, 1, 1 };
+        c.StampCanvas(head.ShearY(13.5, k[f]), dx[f], 0);
+        c.Stamp(Swish, 25, 9 + dx[f] + (f == 2 ? 1 : 0));
         return c;
     }
 
     // Leaning back, both paws gripping the pointer to her right, determined > < eyes.
-    private static Canvas TugFrame(int f, string[]? toy = null)
+    private static Canvas TugFrame(int frame, string[]? toy = null)
     {
+        int f = new[] { 0, 1, 2, 1 }[frame]; // leans back further, then eases
         var c = new Canvas();
         c.Stamp(SitBody, 0, 17);
         c.Stamp(new[] { "........owwwwwwwwwso" }, 0, 16);
@@ -815,8 +870,9 @@ internal static class PixelArt
     }
 
     // Climbing up from below the taskbar: row 31 is the taskbar's top edge; she rises from behind it, paws hooked on the edge.
-    private static Canvas ClimbFrame(int below)
+    private static Canvas ClimbFrame(int f)
     {
+        int below = new[] { 25, 22, 18, 14, 10, 6, 3, 0 }[f];
         var c = new Canvas();
         var sit = SitFrame(s => { if (below <= 8) s.Stamp(EyesNarrow, 8, 9); });   // round eyes peeking, then pleased
         c.StampCanvas(sit, 0, below);                    // anything pushed past row 31 is hidden "behind" the taskbar
@@ -834,19 +890,20 @@ internal static class PixelArt
         c.Stamp(EyesAngry, 8, 9);
         c.Stamp(MouthFrown, 11, 14);
         c.Stamp(Blush, 8, 13);
-        c.Stamp(CheekStretch[f], 21, 12);
-        c.Stamp(Swish, 6, 9 + f);   // a little wobble on the other side
+        c.Stamp(CheekStretch[f is 1 or 2 ? 1 : 0], 21, 12);
+        c.Stamp(Swish, 6, new[] { 9, 10, 11, 10 }[f]);   // a little wobble on the other side
     });
 
     // Sulking: nose up, eyes shut, pursed pout, puffed blush, anger mark; frame 1 peeks to see if you'll pat her.
     private static Canvas SulkFrame(int f) => SitFrame(c =>
     {
         c.Stamp(EarsFlat, 3, 3);
-        c.Stamp(f == 0 ? EyesHaughty : EyesPeek, 8, 9);
+        bool peek = f >= 3;   // 0-2 nose up (anger mark pulses), 3-5 peeking to see if you'll pat her
+        c.Stamp(peek ? EyesPeek : EyesHaughty, 8, 9);
         c.Stamp(MouthPout, 10, 14);
         c.Stamp(Blush, 8, 13); c.Stamp(Blush, 19, 13);
-        c.Stamp(AngerMark, 24, 1 + f);
-        if (f == 1) c.Stamp(TailFlick, 24, 20);   // tail flicks while she peeks
+        c.Stamp(AngerMark, 24, f is 1 or 4 ? 2 : 1);
+        if (f == 4) c.Stamp(TailFlick, 24, 20);   // tail flicks while she peeks
     });
 
     private static Canvas SmugFrame(int f) => SitFrame(c =>
@@ -854,9 +911,10 @@ internal static class PixelArt
         c.Stamp(EyesSmug, 8, 9);
         c.Stamp(MouthSmirk, 10, 14);
         c.Stamp(EarTiltRight, 18, 3);
-        c.Stamp(f == 0 ? TailTall : TailTallFlick, 25, 17);
-        if (f == 0) c.Stamp(SparkleSmall, 26, 4);
-        else c.Stamp(SparkleBig, 26, 2);
+        c.Stamp(f is 1 or 4 ? TailTallFlick : TailTall, 25, 17);
+        if (f is 0 or 4) c.Stamp(SparkleSmall, 26, 4);   // sparkle grows, flashes, fades
+        if (f == 1) c.Stamp(SparkleBig, 26, 2);
+        if (f == 2) c.Stamp(SparkleSmall, 26, 3);
     });
 
     // ------------------------------------------------------------------ canvas
