@@ -161,7 +161,7 @@ def text(c, x, y, s, col):
 def banner():
     c = C(118, 21); c.box(5, 2, 108, 16, RED, RED2, RED0, 0); c.r(7, 4, 104, 1, GO2).r(7, 15, 104, 1, GO2); c.box(0, 0, 6, 20, GO2, OR, GO3); c.box(112, 0, 6, 20, GO2, OR, GO3)
     text(c, 13, 9, "CHU'C MU+`NG NA(M MO+'I", GO); return c.i
-SPR = {"bed": bed(), "box": box(), "bowl_full": bowl(), "bowl_empty": bowl(False), "scratcher": scratcher(), "tree": tree(), "shelf": shelf(), "window_day": window(),
+SPR = {"window_night": window(True, 3), "tank": tank(), "bed": bed(), "box": box(), "bowl_full": bowl(), "bowl_empty": bowl(False), "scratcher": scratcher(), "tree": tree(), "shelf": shelf(), "window_day": window(),
        **{f"window_night_{n}": window(True, n) for n in (1, 2, 3, 4)}, "tv_on": tv(), "tv_off": tv(False), "tank_a": tank(), "tank_b": tank(1), "lamp_off": lamp(), "lamp_on": lamp(True),
        "plant_1": plant(1), "plant_2": plant(2), "plant_3": plant(3), "yarn": yarn(), "rug": rug(), "bookcase": bookcase(), "picture": picture(), "lights_a": lights(), "lights_b": lights(1), "lights_off": lights(on_=False),
        "kumquat": kumquat(), "peach": peach(), "banhchung": banhchung(), "goat": goat(), "lixi": lixi(), "lixi_open": lixi(True), "banner": banner()}
