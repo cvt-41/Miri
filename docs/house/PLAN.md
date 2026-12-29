@@ -43,7 +43,7 @@ All numbers are sprite pixels (multiply by `Scale` for physical pixels). `x` = l
 |---|---|---|---|---|---|---|---|
 | bed | 46x18 | floor | 6, 13, 9 | Sleep | 40, or until you return | call her | - |
 | box | 42x26 | floor | 7, 24, 8 | Sit | 15 | call her | flaps wobble |
-| bowl | 12x7 | floor | -19, 7 | Eat, then Happy | 4.5 + 2 | fill + call | becomes empty |
+| bowl | 16x8 | floor | -5, 8 | Eat, then Happy | 4.5 + 2 | fill + call | becomes empty |
 | scratcher | 28x48 | floor | -17, 48 | ReachUp | 4 | call her | wobbles |
 | tree | 74x98 | floor | mid: 5, 40 · top*: 37, 5 | Sit / Smug / Sleep | 25 | call her | - |
 | shelf | 58x11 | wall | 12, 0 | Sit | 20 | call her | - |
@@ -58,7 +58,7 @@ All numbers are sprite pixels (multiply by `Scale` for physical pixels). `x` = l
 | picture | 32x32 | wall | none | | | | |
 | lights | 150x20 | wall | none | | | on / off | |
 
-- The Eat frames already contain the blue bowl; `x = -19` puts it exactly over the prop.
+- The Eat frames already contain the same bowl, with the food going down; `x = -5` puts it exactly over the prop. Switch the prop to `bowl_empty` when she arrives (`use`), so no food shows behind her.
 - Plant: `plant_1` → `2` → `3`, one stage per day watered, saved in the settings.
 - Window: day sprite 6:00-18:00, night sprite otherwise. Dusk (18:00) also switches the lamp on if *Lamp on at dusk* is ticked.
 - `lights_a` / `lights_b` alternate every 600 ms. The lamp's glow is a separate click-through window.

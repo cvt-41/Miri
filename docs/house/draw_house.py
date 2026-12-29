@@ -58,10 +58,10 @@ def box():
     c.r(19, 9, 4, 5, "#F0DCB8"); c.stamp(18, 17, PAW, {"x": W3})
     return c.i
 def bowl(full=True):
-    c = C(12, 7)
-    if full: c.r(2, 0, 8, 2, "#C8854A").p("#8A5530", (3, 0), (5, 1), (8, 0), (7, 1)).p("#C8854A", (4, 0))
-    c.r(0, 2, 12, 1, O).r(1, 3, 10, 1, BL).r(0, 3, 1, 1, O).r(11, 3, 1, 1, O).r(1, 4, 10, 2, BL2).r(3, 4, 5, 1, BL)
-    c.r(0, 4, 1, 1, O).r(11, 4, 1, 1, O).p(O, (1, 5), (10, 5)).r(2, 6, 8, 1, O)
+    """same bowl and full heap as Miri's Eat frames (PixelArt.cs: Bowl, Kibble[4])"""
+    c = C(16, 8); pal = {"o": O, "l": BL, "b": BL2, "k": "#C8854A", "j": "#8A5530"}
+    if full: c.stamp(1, 0, ["....kjkkjk....", "..kkjkkkjkkj.."], pal)
+    c.stamp(0, 2, [".oooooooooooooo.", "obllllllllllllbo", "obllbbbbbbbbbbbo", ".obbbbbbbbbbbbo.", "..obbbbbbbbbbo..", "...oooooooooo..."], pal)
     return c.i
 def scratcher():
     c = C(28, 48)
@@ -222,7 +222,7 @@ def room(w, h, floor_y, night=False):
 
 FL = 344   # 1032 px: top of a 48 px taskbar on 1080p
 LAYOUT = {"window": (262, 112), "lights": (226, 62), "lights2": (376, 62), "picture": (198, 148), "shelf": (430, 176),
-          "bookcase": (120, FL - 78), "scratcher": (190, FL - 48), "bowl": (236, FL - 7), "rug": (262, FL - 2), "bed": (292, FL - 18), "tank": (384, FL - 46),
+          "bookcase": (120, FL - 78), "scratcher": (190, FL - 48), "bowl": (236, FL - 8), "rug": (262, FL - 2), "bed": (292, FL - 18), "tank": (384, FL - 46),
           "lamp": (442, FL - 70), "plant": (446, 128), "tree": (484, FL - 98), "tv": (62, FL - 44), "box": (572, FL - 26), "yarn": (350, FL - 13)}
 def scene(night=False, act="Sleep"):
     im = room(640, 360, FL, night)
@@ -262,7 +262,7 @@ def interactions():
     cells = [  # title, what you do, what she does, prop, prop y offset from floor, pose(name, frame, dx from prop left, feet offset from prop top, clip, flip)
         ("Bed", "drag / click: call her", "naps in it when you're away", "bed", 0, ("Sleep", 2, 6, 13, 9, False)),
         ("Cardboard box", "click: call her", "hides, only her ears and eyes out", "box", 0, ("Sit", 0, 7, 24, 8, False)),
-        ("Food bowl", "click: fill it", "eats; the bowl ends up empty", "bowl_full", 0, ("Eat", 3, -19, 7, None, False)),
+        ("Food bowl", "click: fill it", "eats; the bowl ends up empty", "bowl_full", 0, ("Eat", 5, -5, 8, None, False)),
         ("Scratching post", "click: call her", "stands up and scratches; it wobbles", "scratcher", 0, ("ReachUp", 2, -17, 48, None, False)),
         ("Cat tree", "click: call her", "climbs to the top or mid deck", "tree", 0, ("Sit", 0, 5, 40, None, False)),
         ("Wall shelf", "drag anywhere on the wall", "hops up and watches you", "shelf", 44, ("Sit", 0, 12, 0, None, False)),

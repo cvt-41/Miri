@@ -25,6 +25,7 @@ internal static class PixelArt
         'l' => 0xFF8FC1EE, // food bowl highlight
         'k' => 0xFFC8854A, // kibble
         'j' => 0xFF8A5530, // kibble (dark)
+        't' => 0xFFFF8FA8, // tongue
         _ => 0x00000000,
     };
 
@@ -359,13 +360,35 @@ internal static class PixelArt
     private static readonly string[] HeartTiny = { "r" };
     private static readonly string[] PurrLine = { ".o...", "o.o.o", "...o." };
 
-    private static readonly string[] Bowl = // x=20, y=27; row 31 is the ground line
+    private static readonly string[] Bowl = // x=5, y=26: in front of her; row 31 is the ground line
     {
-        "..kjkkjk..",
-        "oooooooooo",
-        "obllllllbo",
-        ".obbbbbbo.",
-        "..oooooo..",
+        ".oooooooooooooo.",
+        "obllllllllllllbo",
+        "obllbbbbbbbbbbbo",
+        ".obbbbbbbbbbbbo.",
+        "..obbbbbbbbbbo..",
+        "...oooooooooo...",
+    };
+
+    private static readonly string[][] Kibble = // food left 0..4, x=6, y=24: the heap above the rim
+    {
+        Array.Empty<string>(),
+        new[] { "", ".....jk.kj...." },
+        new[] { "", "...kjkkjkkj..." },
+        new[] { "......kjk.....", "..kjkkjkkjkk.." },
+        new[] { "....kjkkjk....", "..kkjkkkjkkj.." },
+    };
+
+    private static readonly string[] EatBack = // x=11: her back, to the right of the lowered head
+    {
+        "..oooooo......",
+        ".owwwwwwoo....",
+        "owwwwwwwwwo...",
+        "wwwwwwwwwwwo..",
+        "wwwwwwwwwwwso.",
+        "wwwwwwwwwwwso.",
+        "wwwwwwwwwwwwss",   // from here on it meets the tail's own outline
+        "wwwwwwwwwwwwss", "wwwwwwwwwwwwss", "wwwwwwwwwwwwss", "wwwwwwwwwwwwss", "wwwwwwwwwwwwss", "wwwwwwwwwwwwss", "wwwwwwwwwwwwss", "wwwwwwwwwwwwss",
     };
 
     private static readonly string[] EyesSmug = // heavy lids, glancing sideways
@@ -495,7 +518,7 @@ internal static class PixelArt
             Anim("ReachUp", new[] { 130, 130, 130, 130 }, ReachUpFrame),
             Anim("ReachDown", new[] { 130, 130, 130, 130 }, ReachDownFrame),
             Anim("Purr", Enumerable.Repeat(220, 6).ToArray(), PurrFrame),
-            Anim("Eat", new[] { 220, 200, 240, 200, 200, 200 }, EatFrame),
+            Anim("Eat", Meal.Select(s => s.Ms).ToArray(), EatFrame), // 4.5 s, the time it's played
             Anim("Smug", Enumerable.Repeat(250, 6).ToArray(), SmugFrame),
             Anim("Sad", new[] { 450, 220, 220, 220, 220, 570 }, SadFrame), // < 2 s, the time it's played
             Anim("Hug", new[] { 150, 150, 150, 150 }, f => HugFrame(f)),
@@ -789,23 +812,86 @@ internal static class PixelArt
         }
     }
 
-    // Crouched side pose, head lowered into a bowl at the bottom-right; head dips on odd frames.
+    // ---- eating: she looks at the bowl, dips her face in and munches, comes up to chew, goes back until it's empty, licks her lips
+
+    private enum Bite { None, ChewLeft, ChewRight, Lick, LickSide }
+
+    /// <param name="Dip">how far her head is lowered</param>
+    /// <param name="Food">kibble left, 4..0</param>
+    /// <param name="Crumb">a flying kibble (0,0 = none)</param>
+    private readonly record struct EatStep(int Dip, int Food, int Ms, Bite Mouth = Bite.None, bool Tail = false, (int X, int Y) Crumb = default, bool EyesOpen = false);
+
+    /// <summary>One whole meal, 4.5 s in total: the time <see cref="PetBehaviour.Feed"/> plays it.</summary>
+    private static readonly EatStep[] Meal = BuildMeal();
+
+    private static EatStep[] BuildMeal()
+    {
+        var m = new List<EatStep>
+        {
+            new(1, 4, 220, EyesOpen: true), new(2, 4, 60, EyesOpen: true), new(4, 4, 50), new(7, 4, 50), new(9, 4, 60),
+        };
+        Munch(4, 3, 0, 5); Munch(3, 3, 0, 2); Up(3); Chew(3, tail: true); Down(3);
+        Munch(3, 2, 0, 5); Munch(2, 1, 2, 5); Up(1); Chew(1, tail: false); Down(1);
+        Munch(1, 0, 0, 5); Up(0);
+        m.Add(new(2, 0, 100, Bite.ChewLeft));
+        m.Add(new(1, 0, 100, Bite.Lick));
+        m.Add(new(1, 0, 100, Bite.LickSide, Tail: true));
+        m.Add(new(1, 0, 100));
+        m.Add(new(0, 0, 300, EyesOpen: true));
+        return m.ToArray();
+
+        // steps [from, to) of one mouthful; the food drops from `before` to `after` halfway
+        void Munch(int before, int after, int from, int to)
+        {
+            var bite = new EatStep[]
+            {
+                new(10, before, 90), new(9, before, 80, Crumb: (4, 24)), new(10, before, 90, Crumb: (3, 26)),
+                new(9, after, 80, Crumb: (23, 23)), new(10, after, 90, Crumb: (24, 25)),
+            };
+            m.AddRange(bite[from..to]);
+        }
+        void Up(int food) => m.AddRange(new EatStep[] { new(8, food, 50), new(5, food, 50), new(3, food, 60) });
+        void Down(int food) => m.AddRange(new EatStep[] { new(2, food, 60), new(4, food, 50), new(7, food, 50), new(9, food, 60) });
+        void Chew(int food, bool tail) => m.AddRange(new EatStep[]
+        {
+            new(2, food, 90, Bite.ChewLeft), new(1, food, 90, Bite.ChewRight, tail), new(2, food, 90, Bite.ChewLeft, tail), new(1, food, 90, Bite.ChewRight),
+        });
+    }
+
     private static Canvas EatFrame(int f)
     {
+        var s = Meal[f];
         var c = new Canvas();
-        c.Stamp(WalkTail, 0, 8);
-        c.Stamp(WalkBody, 0, 17);
-        int[] headY = { 12, 13, 12, 13, 14, 13 }; // bite, chew, deeper bite
-        bool dip = headY[f] > 12;
-        var head = SideHead(dip ? EyesHappy : EyesNarrow);
-        if (f == 2) head.Stamp(MouthOpen, 11, 14);
-        c.StampCanvas(head, 8, headY[f]);
-        c.Stamp(Shade(PawTuck), 5, 29);
-        c.Stamp(PawTuck, 0, 29);
-        c.Stamp(PawTuck, 13, 29);
-        c.Stamp(Bowl, 20, 27);
-        if (dip) c.Stamp(new[] { ".x" }, 22, 27); // a kibble was eaten
-        if (f == 2) c.Stamp(new[] { "k..", "..j" }, 17, 25); // crumbs flying
+        c.Stamp(SitBody, 0, 17);
+        if (s.Tail) c.Stamp(TailFlick, 24, 20);
+        if (s.Dip >= 7)   // bent over the bowl: her back shows beside the head
+        {
+            c.Stamp(EatBack, 11, 27 - s.Dip);
+            c.Stamp(new[] { "oooooooooooooo" }, 11, 31);
+            c.Stamp(SitBody[4..].Select(r => r[24..]).ToArray(), 24, 21);   // the tail stays in front
+        }
+
+        var head = new Canvas();
+        head.Stamp(Head, 0, 0);
+        if (!s.EyesOpen)
+        {
+            head.Stamp(Enumerable.Repeat("wwwwwwwwwwwwwwww", 4).ToArray(), 6, 9);
+            head.Stamp(EyesHappy, 8, 9);
+        }
+        if (s.Mouth is Bite.ChewLeft or Bite.ChewRight) head.Stamp(new[] { "wwwowwowwwww", "wwwwoowwwwww" }, 8, 14);   // mouth shut
+        switch (s.Mouth)
+        {
+            case Bite.ChewLeft: head.Stamp(new[] { "ow", "ow", "ow", ".o" }, 4, 13); head.Stamp(Blush, 7, 14); break;   // cheek full
+            case Bite.ChewRight: head.Stamp(new[] { "so", "so", "so", "o." }, 21, 13); head.Stamp(Blush, 19, 14); break;
+            case Bite.Lick: head.Stamp(new[] { "oww", "ott", ".tt" }, 12, 14); break;
+            case Bite.LickSide: head.Stamp(new[] { "ott", ".tt" }, 15, 14); break;
+        }
+        c.StampCanvas(head, 0, s.Dip);
+        if (s.Dip < 3) c.Stamp(new[] { "wwwwwwww" }, 10, 17 + s.Dip);   // open the chin into the chest
+
+        c.Stamp(Kibble[s.Food], 6, 24);
+        c.Stamp(Bowl, 5, 26);
+        if (s.Crumb != default) c.Stamp(new[] { "k" }, s.Crumb.X, s.Crumb.Y);
         return c;
     }
 
