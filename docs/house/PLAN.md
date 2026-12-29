@@ -82,6 +82,7 @@ public sealed record HouseMessage(string Type, List<HouseSpot>? Spots = null, st
 | `call` | Home → Miri | the user clicked prop `Id`: come now |
 | `use` / `leave` | Miri → Home | she arrived at / left spot `Id`; Home plays the reaction |
 | `quit` | Miri → Home | the tray item was unticked |
+| `theme` | Miri → Home | `Id` = `tet` or `normal` (see Tết edition) |
 
 Home is the pipe server (`PipeOptions.CurrentUserOnly | Asynchronous`), Miri the client, retrying every 3 s. Miri clamps every coordinate to the work area and ignores lines she can't parse.
 
@@ -128,6 +129,37 @@ Home is the pipe server (`PipeOptions.CurrentUserOnly | Asynchronous`), Miri the
 5. **Covered props:** walk the Z-order from the top and collect app windows until you reach the prop. Skip hidden, cloaked, minimized and click-through windows, and Miri's own. Without this she visits furniture behind a maximized window.
 6. `Miri.Pet` floors ignore tool windows, so props never become floors by accident. Keep `WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE`.
 
+## Tết edition (a skin, not a second app)
+
+Drawings and sprites are in `docs/house/tet/`:
+
+| File | Shows |
+|---|---|
+| `1-tet-day.png`, `2-tet-giao-thua.png` | the Tết room by day, and at midnight on New Year's Eve (giao thừa) |
+| `3-tet-interactions.png` | all 22 props with Miri in her hat and scarf |
+| `4-tet-eat.gif`, `eat_tet.png` | the new feeding animation in her Tết outfit (55 frames, same durations as `docs/feeding/eat.json`) |
+| `sprites/*.png` | the props at 1x |
+| `source/*.png` | pixels taken from the user's own Tết art; use the original files if you have them |
+
+**How the skin works.** All 16 everyday props have a Tết sprite with the *same name, size and spots*, so only the folder changes: load `tet/sprites/x.png`, and fall back to `sprites/x.png`. Furniture stays where the user put it. Three props have extra frames: `window_night_1..4` (250 ms each), `tank_a/b` and `lights_a/b` (600 ms).
+
+**Six props exist only during Tết.** Put them away afterwards, but keep their positions for next year.
+
+| Kind | Sprite | On | Spot: x, feet | Pose | Seconds | Click | When she uses it |
+|---|---|---|---|---|---|---|---|
+| kumquat | 44x64 | floor | -19, 64 | Nudge | 2 | shake it | a kumquat drops and rolls (yarn physics), she chases it |
+| peach | 44x56 | floor | -13, 56 | Point | 4 | call her | 3-5 petals fall |
+| banhchung | 46x44 | floor | 8, 0 | Smug | 15 | call her | - |
+| goat | 28x31 | floor, shelf, bookcase | -25, 31 | Purr | 8 | call her | - |
+| lixi | 15x22 | floor or shelf | -30, 22 | ReachDown | 4 | open it (`lixi_open`), show one random wish, close after 6 s | wobbles |
+| banner | 118x21 | wall | none | | | | |
+
+**When is it Tết?** Use the same switch as Miri's Tết outfit, never a second calculation, so the room and the cat always change together. Add one message type to the contract: `theme`, Miri → Home, `Id` = `tet` or `normal`, sent on connect and on change. The Decorate window gets a *Theme* choice: Auto (default), Everyday, Tết. In Auto without Miri running, keep the last theme received.
+
+**Giao thừa.** At 00:00 on the first day of Tết, `fire_1..4` play over the wall for about 60 s in small click-through windows, at most 6 at once. Skip them if an app is full screen. No sound.
+
+**Miri's side.** The Tết sprite sheet still has the old six-frame Eat row. Replace it with `eat_tet.png` and the durations from `docs/feeding/eat.json`.
+
 ## 6. Who builds what
 
 Step 0 comes first and alone. After it, A and B share no files.
@@ -138,6 +170,7 @@ Step 0 comes first and alone. After it, A and B share no files.
 | A1. Room | Gemini | `RoomArt`, `Wallpaper`, `Program`, `HomeApp`, `HouseSettings` | room appears; quit, kill + restart, and `--restore` all bring the old wallpaper back |
 | A2. Props | Gemini | `Catalog`, `PropWindow`, `House` | drag, click, throw, Win+D; the layout survives a restart |
 | A3. Panel | Gemini | `DecorateWindow`, `HomeTray` | matches drawing 4 |
+| A4. Tết skin | Gemini | sprite folder switch, 6 props, fireworks | switching theme keeps the layout; day and night match the drawings |
 | B1. Visit | Claude | `Miri.Pet/*` | with a fake spot from `DevTools.local.cs`: bed, box and tree look like drawing 3 |
 | B2. HouseLife | Claude | `HouseLife`, `TrayIcon`, `App.xaml.cs`, `Settings`, `Tease` | she reacts to a test pipe server sending fixed spots |
 | C. Together | Claude | both | every row of section 2 works; chat, teasing and play mode still work |
@@ -147,7 +180,7 @@ Do A1 and trap 1 early: they are the riskiest parts. Bump the version only when 
 
 ### Prompt for Gemini (paste after step 0 is pushed)
 
-> Read `docs/house/PLAN.md` and look at the four PNGs beside it. Build steps A1, A2, A3 in that order, only inside `src/Miri.Home/`. Don't edit any other project; `HouseProtocol.cs` is fixed. .NET 9 WPF, no new NuGet packages. Copy window styles from `src/Miri.App/PetWindow.cs` and DPI handling from `src/Miri.Pet/ScreenMetrics.cs`. Handle every item under "Traps". Stop after each step, build the solution, and tell me how to test it by hand.
+> Read `docs/house/PLAN.md` and look at the four PNGs beside it. Build steps A1, A2, A3, A4 in that order, only inside `src/Miri.Home/`. Don't edit any other project; `HouseProtocol.cs` is fixed. .NET 9 WPF, no new NuGet packages. Copy window styles from `src/Miri.App/PetWindow.cs` and DPI handling from `src/Miri.Pet/ScreenMetrics.cs`. Handle every item under "Traps". Stop after each step, build the solution, and tell me how to test it by hand.
 
 ### Prompt for the local Claude session
 
