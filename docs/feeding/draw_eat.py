@@ -9,7 +9,6 @@ def part(name):
     return re.findall(r'"([^"]*)"', re.sub(r"//.*", "", m[1]))
 PAL = {m[0]: "#" + m[1] for m in re.findall(r"'(\w)' => 0xFF([0-9A-F]{6})", SRC)}; PAL["t"] = "#FF8FA8"   # tongue
 HEAD, BODY, HAPPY = part("Head"), part("SitBody"), part("EyesHappy")
-DOWN = ["wwww", "wggw", "geeg", "gppg"]                               # pupils low: looking into the bowl
 
 class G:
     def __init__(s): s.g = [["."] * 32 for _ in range(32)]
@@ -46,8 +45,7 @@ def frame(dy, eyes, food, chew=0, lick=0, crumbs=(), tail=0):
             for i, ch in enumerate(r):
                 if ch != ".": h[y + j][x + i] = ch
     if eyes != "open":
-        if eyes == "down": put([d + "wwww" + d for d in DOWN], 8, 9)
-        else: put(["w" * 16] * 4, 6, 9); put([r.replace("_", ".") for r in HAPPY], 8, 9)
+        put(["w" * 16] * 4, 6, 9); put([r.replace("_", ".") for r in HAPPY], 8, 9)
     if chew:                                                           # cheek bulges on one side, mouth shut
         put(["wwwowwowwwww", "wwwwoowwwwww"], 8, 14)
         if chew == 1: put(["ow", "ow", "ow"], 4, 13); put(["o"], 5, 16); put(["n"], 7, 14)
@@ -61,12 +59,12 @@ def frame(dy, eyes, food, chew=0, lick=0, crumbs=(), tail=0):
     return g.img()
 
 # (head drop, eyes, food left, ms, extras). One pass is 4.5 s, the time Feed() plays it; the last frame holds.
-F = [(1, "down", 4, 120, {}), (2, "down", 4, 60, {}), (4, "down", 4, 50, {}), (7, "down", 4, 50, {}), (9, "happy", 4, 60, {})]
+F = [(1, "open", 4, 220, {}), (2, "open", 4, 60, {}), (4, "happy", 4, 50, {}), (7, "happy", 4, 50, {}), (9, "happy", 4, 60, {})]
 def bite(a, b, side):
     return [(10, "happy", a, 90, {}), (9, "happy", a, 80, {"crumbs": [(4, 24)]}), (10, "happy", a, 90, {"crumbs": [(3, 26)]}), (9, "happy", b, 80, {"crumbs": [(23, 23)]}), (10, "happy", b, 90, {"crumbs": [(24, 25)]})]
-rise = lambda n: [(8, "happy", n, 50, {}), (5, "down", n, 50, {}), (3, "happy", n, 60, {})]
+rise = lambda n: [(8, "happy", n, 50, {}), (5, "happy", n, 50, {}), (3, "happy", n, 60, {})]
 def chewing(n, tail): return [(2, "happy", n, 90, {"chew": 1}), (1, "happy", n, 90, {"chew": 2, "tail": tail}), (2, "happy", n, 90, {"chew": 1, "tail": tail}), (1, "happy", n, 90, {"chew": 2})]
-drop = lambda n: [(2, "down", n, 60, {}), (4, "down", n, 50, {}), (7, "down", n, 50, {}), (9, "happy", n, 60, {})]
+drop = lambda n: [(2, "happy", n, 60, {}), (4, "happy", n, 50, {}), (7, "happy", n, 50, {}), (9, "happy", n, 60, {})]
 F += bite(4, 3, 1) + bite(3, 3, 1)[:2] + rise(3) + chewing(3, 1) + drop(3) + bite(3, 2, 2) + bite(2, 1, 2)[2:] + rise(1) + chewing(1, 0) + drop(1) + bite(1, 0, 1) + rise(0)
 F += [(2, "happy", 0, 100, {"chew": 1}), (1, "happy", 0, 100, {"lick": 1}), (1, "happy", 0, 100, {"lick": 2, "tail": 1}), (1, "happy", 0, 100, {}), (0, "open", 0, 300, {})]
 imgs = [frame(d, e, n, **x) for d, e, n, _, x in F]; ms = [f[3] for f in F]
