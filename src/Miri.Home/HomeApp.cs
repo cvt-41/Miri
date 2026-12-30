@@ -56,15 +56,13 @@ internal sealed partial class HomeApp : System.Windows.Application, IDecorateHos
         var room = ReadScreen();
         _wallpaper = new Wallpaper(new WindowsDesktop(), Wallpaper.DefaultDir, Wallpaper.DefaultWindowsCopy);
 
-        if (_settings.RoomWallpaper)
+        if (_settings.RoomWallpaper && !ShowWallpaper(room))
         {
-            if (!ShowWallpaper(room))
-            {
-                Shutdown();
-                return;
-            }
+            // The user keeps their wallpaper: the house opens without its own.
+            _settings.RoomWallpaper = false;
+            SaveSettings();
         }
-        else
+        if (!_settings.RoomWallpaper)
         {
             // Restore a room picture left behind by a crash without touching any other wallpaper.
             try { _wallpaper.Restore(); }

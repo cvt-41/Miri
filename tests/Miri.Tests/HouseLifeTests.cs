@@ -476,9 +476,34 @@ public class HouseClientTests
     {
         var c = Client();
         c.Start();
-        c.Stop(new HouseMessage(HouseProtocol.Quit));
+        c.Stop();
         await using var pipe = Server();
         await Assert.ThrowsAsync<TimeoutException>(() => pipe.WaitForConnectionAsync().WaitAsync(TimeSpan.FromMilliseconds(600)));
         Assert.Equal("nothing", _seen.TryTake(out var s) ? s : "nothing");
+    }
+
+    [Fact]
+    public async Task AHouseThatIsStillOpeningGetsTheQuit()
+    {
+        var c = Client();
+        c.Start();
+        c.Stop(new HouseMessage(HouseProtocol.Quit));
+        await Task.Delay(300);
+        await using var pipe = Server();
+        await pipe.WaitForConnectionAsync().WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Contains("\"quit\"", await Line(new StreamReader(pipe)));
+        Assert.Equal("nothing", _seen.TryTake(out var s) ? s : "nothing");
+    }
+
+    [Fact]
+    public async Task AQuitThatWasTakenBackIsNotSent()
+    {
+        var c = Client();
+        c.Start();
+        c.Stop(new HouseMessage(HouseProtocol.Quit));
+        c.TakeBack();
+        await Task.Delay(300);
+        await using var pipe = Server();
+        await Assert.ThrowsAsync<TimeoutException>(() => pipe.WaitForConnectionAsync().WaitAsync(TimeSpan.FromMilliseconds(600)));
     }
 }

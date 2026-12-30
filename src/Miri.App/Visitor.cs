@@ -177,10 +177,14 @@ internal sealed partial class Visitor
     private void Wait(ExtrasVisitor who)
     {
         if (double.IsNaN(_since)) _since = Now;
-        if (Now >= _closeChatAt && !_shell.IsBusy)
+        if (Now >= _closeChatAt)
         {
-            _closeChatAt = double.NaN;
-            _shell.CloseBubble();
+            if (_shell.IsBusy) _closeChatAt = Now + 6;   // time to read this answer too
+            else
+            {
+                _closeChatAt = double.NaN;
+                if (!_shell.Typing) _shell.CloseBubble();
+            }
         }
         if (WindowSpot == null && Now - _since < SideWait) return;
         if (_extras.Welcomed) Arrive(who);

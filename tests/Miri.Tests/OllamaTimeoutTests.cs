@@ -78,6 +78,21 @@ public class OllamaTimeoutTests
         Assert.Equal("ok", r.Content);
     }
 
+    // Ollama sends its headers only with the first line.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ToolsAndPicturesMayWaitLongerForTheHeaders(bool tools)
+    {
+        using var c = Client(new Handler(async (_, ct) =>
+        {
+            await Task.Delay(600, ct);   // > the 200 ms for headers
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{\"model\":\"m\",\"message\":{\"content\":\"ok\"},\"done\":true}\n") };
+        }));
+        var r = await c.ChatAsync("m", tools ? Msgs : [OllamaMessage.User("hi", ["aGk="])], tools ? WithTools() : null, null);
+        Assert.Equal("ok", r.Content);
+    }
+
     [Fact]
     public async Task ToolsRequestStillTimesOutWhenItStallsAfterTheFirstLine()
     {

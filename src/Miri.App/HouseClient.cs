@@ -13,6 +13,7 @@ internal sealed class HouseClient(string pipeName, Action<HouseMessage> received
     private readonly object _gate = new();
     private Channel<string>? _out;   // null: not connected
     private bool _stopping;
+    private readonly CancellationTokenSource _lastWord = new();
 
     public void Start() => _ = Task.Run(RunAsync);
 
@@ -21,17 +22,44 @@ internal sealed class HouseClient(string pipeName, Action<HouseMessage> received
         lock (_gate) _out?.Writer.TryWrite(HouseProtocol.Write(message));
     }
 
-    /// <summary>Hangs up for good, after a <paramref name="last"/> message if there is a connection.</summary>
+    /// <summary>Hangs up for good, after a <paramref name="last"/> message; a house that is still opening gets it too.</summary>
     public void Stop(HouseMessage? last = null)
     {
         lock (_gate)
         {
             _stopping = true;
-            if (_out == null) { _cts.Cancel(); return; }
+            if (_out == null)
+            {
+                _cts.Cancel();
+                if (last != null)
+                {
+                    _lastWord.CancelAfter(10_000);
+                    _ = Task.Run(() => SayLastAsync(last, _lastWord.Token));
+                }
+                return;
+            }
             if (last != null) _out.Writer.TryWrite(HouseProtocol.Write(last));
             _out.Writer.TryComplete();
             _cts.CancelAfter(1000);   // the house hangs
         }
+    }
+
+    /// <summary>The house is wanted again: a last message that is still waiting for it isn't sent.</summary>
+    public void TakeBack() => _lastWord.Cancel();
+
+    private async Task SayLastAsync(HouseMessage last, CancellationToken ct)
+    {
+        try
+        {
+            using var pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+            await pipe.ConnectAsync(ct).ConfigureAwait(false);
+            await pipe.WriteAsync(Encoding.UTF8.GetBytes(HouseProtocol.Write(last) + "\n"), ct).ConfigureAwait(false);
+            // Hanging up at once could stop the house before it has read the line: wait until it hangs up.
+            var rest = new byte[4096];
+            while (await pipe.ReadAsync(rest, ct).ConfigureAwait(false) > 0) { }
+        }
+        catch (OperationCanceledException) { }   // no house
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Logs.Error("House: " + ex.Message); }
     }
 
     private async Task RunAsync()

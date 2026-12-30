@@ -16,7 +16,7 @@ internal sealed class HouseLife
     private readonly Dispatcher _ui = Dispatcher.CurrentDispatcher;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly HouseMind _mind;
-    private HouseClient? _client;
+    private HouseClient? _client, _former;
     private bool _connected;
     private string? _theme;   // last one sent on this connection
 
@@ -82,6 +82,7 @@ internal sealed class HouseLife
     {
         if (_client == null)
         {
+            _former?.TakeBack();
             HouseClient? c = null;
             void OnUi(Action what) => _ui.BeginInvoke(() => { if (_client == c) what(); });   // nothing late from an old one
             _client = c = new HouseClient(HouseProtocol.PipeName, m => OnUi(() => OnMessage(m)), on => OnUi(() => OnConnected(on)));
@@ -98,6 +99,7 @@ internal sealed class HouseLife
     {
         var client = _client;
         _client = null;
+        _former = client ?? _former;
         client?.Stop(closeHouse ? new HouseMessage(HouseProtocol.Quit) : null);
         OnConnected(false);
     }

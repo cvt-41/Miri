@@ -151,6 +151,7 @@ internal sealed class AppShell : IMiriEvents, IApprovalGate
 
     public IMiriBrain? Brain => _brain;
     public bool IsBusy => _busy;
+    public bool Typing => _bubble.Typing;
     /// <summary>The chat bubble (or an approval in it) is showing.</summary>
     public bool BubbleOpen => _bubble.IsVisible || _bubble.ApprovalPending;
     /// <summary>The user is using the bubble (busy, pending card, or visible and active / not only own words).</summary>

@@ -133,6 +133,8 @@ public partial class BubbleWindow : Window
     public IntPtr Handle => new WindowInteropHelper(this).EnsureHandle();
     public bool AllowClose { get; set; }
     public bool ApprovalPending => _approval != null;
+    /// <summary>There is an unsent message of the user's in the box.</summary>
+    public bool Typing => Input.Text != "" && Input.Text != _lead;
     public bool ScrollCardOpen => ScrollCard.Visibility == Visibility.Visible;
 
     protected override void OnSourceInitialized(EventArgs e)

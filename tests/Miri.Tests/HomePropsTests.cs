@@ -90,6 +90,28 @@ public class HomeLayoutTests
     }
 
     [Fact]
+    public void ASmallerScreenForAWhileChangesNoPlaces()
+    {
+        var bed = P("bed", 1700, 0);
+        var pic = P("picture", 1500, 300);
+        var shelf = P("shelf", 1650, 600);
+        var plant = P("plant", 1680, 200);
+        List<PropState> all = [bed, pic, shelf, plant];
+        Layout.Fit(all, Room);
+        var before = all.Select(p => (p.X, p.Y)).ToList();
+
+        Layout.Fit(all, new Room(1024, 768, 718, 3));
+        Assert.All(all, p => Assert.True(p.X + Catalog.Find(p.Kind)!.W * 3 <= 1024));
+        all = System.Text.Json.JsonSerializer.Deserialize<List<PropState>>(System.Text.Json.JsonSerializer.Serialize(all))!;   // closed and opened again
+        Layout.Fit(all, new Room(800, 600, 550, 3));
+        all[1].X = 100;   // the user moves the picture on the small screen
+        Layout.Fit(all, Room);
+
+        before[1] = (100, all[1].Y);
+        Assert.Equal(before, all.Select(p => (p.X, p.Y)));
+    }
+
+    [Fact]
     public void WallPropsStayWhereTheyAreHung()
     {
         var pic = P("picture", 700, 300);

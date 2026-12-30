@@ -61,7 +61,8 @@ public sealed class LogFile
                 key ??= "";
                 _keys.TryGetValue(key, out var state);
 
-                if (state != null && now - state.LastWritten < _perKeyWindow)
+                // earlier than the last line: the clock was set back
+                if (state != null && now >= state.LastWritten && now - state.LastWritten < _perKeyWindow)
                 {
                     state.Dropped++;
                     return;

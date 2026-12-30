@@ -159,7 +159,9 @@ public sealed class OllamaClient : IDisposable
 
         try
         {
-            stall.CancelAfter(_headersTimeout);
+            // Ollama sends the headers with the first line, so this wait also covers a tool call or reading a picture.
+            bool slowStart = options.Tools is { Count: > 0 } || messages.Any(m => m.Images is { Count: > 0 });
+            stall.CancelAfter(slowStart ? _headersTimeout + ToolsFirstLineTimeout : _headersTimeout);
             using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, stall.Token).ConfigureAwait(false);
             stall.CancelAfter(_idleTimeout);
             if (!resp.IsSuccessStatusCode)

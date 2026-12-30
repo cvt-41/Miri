@@ -14,7 +14,12 @@ internal sealed class PropState
     public bool On { get; set; }
     public int Stage { get; set; } = 1;
     public string? Watered { get; set; }
+    /// <summary>Set while a smaller screen keeps it away from the user's own place.</summary>
+    public PropHome? Home { get; set; }
 }
+
+/// <summary>The user's place, and where the piece was put instead: if it isn't there any more, somebody moved it.</summary>
+internal sealed record PropHome(double X, double Y, double ShownX, double ShownY);
 
 internal static class Layout
 {
@@ -324,6 +329,20 @@ internal static class Layout
     }
 
     /// <summary>What others stand on first.</summary>
+    /// <summary>For a new screen size: everything goes to the user's own place, or as near to it as fits.</summary>
+    public static void Fit(IReadOnlyList<PropState> props, Room room)
+    {
+        foreach (var p in props)
+            if (p.Home is { } h && p.X == h.ShownX && p.Y == h.ShownY) (p.X, p.Y) = (h.X, h.Y);
+        var own = props.Select(p => (p.X, p.Y)).ToList();
+        DropAll(props, room);
+        for (int i = 0; i < props.Count; i++)
+        {
+            var (p, (x, y)) = (props[i], own[i]);
+            p.Home = p.X == x && p.Y == y ? null : new PropHome(x, y, p.X, p.Y);
+        }
+    }
+
     public static void DropAll(IReadOnlyList<PropState> props, Room room)
     {
         foreach (var p in props)

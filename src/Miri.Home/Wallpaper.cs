@@ -189,7 +189,7 @@ internal sealed class Wallpaper(IDesktop desktop, string dir, string windowsCopy
     private string NewRoomPath() => Path.Combine(_dir, $"{RoomPrefix}{Guid.NewGuid():N}.png");
 
     /// <summary>By name alone, so a Debug house with its own data folder also knows the installed one's room.</summary>
-    private static bool IsRoomFile(string? path) =>
+    internal static bool IsRoomFile(string? path) =>
         Path.GetFileName(path ?? "").StartsWith(RoomPrefix, StringComparison.OrdinalIgnoreCase);
 
     private void SaveRecord(BackupRecord record) =>
@@ -303,11 +303,36 @@ internal sealed class WindowsDesktop : IDesktop
     {
         if (string.IsNullOrEmpty(path))
         {
+            var others = OtherPictures();   // the call below clears every monitor
             if (!SystemParametersInfo(SpiSetDeskWallpaper, 0, "", SpifUpdateIniFile | SpifSendChange))
                 throw new Win32Exception(Marshal.GetLastWin32Error());
+            foreach (var (id, picture) in others)
+            {
+                try { _com.SetWallpaper(id, picture); }
+                catch (Exception ex) { Logs.Error($"Wallpaper: could not put back '{picture}': {ex.Message}"); }
+            }
             return;
         }
         _com.SetWallpaper(PrimaryMonitorId(), path);
+    }
+
+    private List<(string Id, string Picture)> OtherPictures()
+    {
+        var found = new List<(string Id, string Picture)>();
+        string primary = PrimaryMonitorId();
+        _com.GetMonitorDevicePathCount(out uint count);
+        for (uint i = 0; i < count; i++)
+        {
+            _com.GetMonitorDevicePathAt(i, out var id);
+            if (string.IsNullOrEmpty(id) || id == primary) continue;
+            try
+            {
+                _com.GetWallpaper(id, out var picture);
+                if (!string.IsNullOrEmpty(picture) && !Wallpaper.IsRoomFile(picture)) found.Add((id, picture));
+            }
+            catch (Exception ex) { Logs.Error("Wallpaper: could not read a monitor's picture: " + ex.Message); }
+        }
+        return found;
     }
 
     private string PrimaryMonitorId()

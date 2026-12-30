@@ -426,7 +426,7 @@ internal sealed partial class House : IDisposable
         return handles;
     }
 
-    private void DropAllKnown() => Layout.DropAll(_props, _room);
+    private void DropAllKnown() => Layout.Fit(_props, _room);
 
     private void SyncAllPositions()
     {
@@ -1200,6 +1200,7 @@ internal sealed partial class House : IDisposable
                         break;
 
                     case "yarn":
+                        if (_windows[p].Dragging) break;   // it's in the user's hand
                         LaunchYarn(p, p.X > _room.W * 0.75 ? -900 : 900, -260);
                         break;
                 }

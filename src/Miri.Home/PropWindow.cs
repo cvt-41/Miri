@@ -121,6 +121,7 @@ internal sealed class PropWindow : Window
 
     public static bool AnyMenuOpen => Volatile.Read(ref _openMenuCount) > 0;
     public bool Locked { get; set; }
+    public bool Dragging => _dragging;
 
     public PropWindow(PropState state, PropSprite sprite, int scale)
     {

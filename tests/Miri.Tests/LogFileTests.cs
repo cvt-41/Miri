@@ -48,6 +48,16 @@ public sealed class LogFileTests : IDisposable
     }
 
     [Fact]
+    public void AClockSetBackDoesNotSilenceTheLog()
+    {
+        var log = Make(windowSec: 0);
+        log.Write("", "one");
+        _now = _now.AddHours(-1);
+        log.Write("", "two");
+        Assert.Equal(2, Lines().Length);
+    }
+
+    [Fact]
     public void DifferentKeysBothWritten()
     {
         var log = Make();
