@@ -170,6 +170,23 @@ public class VisitorTests
         Assert.Equal(meant, new Guest(null!, Someone).IsMeant(text));
 
     [Theory]
+    [InlineData("Spot, hello", true, "hello")]
+    [InlineData("spot", true, "spot")]
+    [InlineData("Spot: what's 2+2?", true, "what's 2+2?")]
+    [InlineData("Hey Spot what's up", true, "what's up")]
+    [InlineData("spot the difference", false, null)]
+    [InlineData("Spot ơi, mấy giờ rồi?", true, "ơi, mấy giờ rồi?")]
+    [InlineData("Đốm ơi", true, "ơi")]
+    public void TheEnglishNameWorksTooButNotAsAnEverydayWord(string text, bool meant, string? rest)
+    {
+        var guest = new Guest(null!, Someone with { Names = ["đốm", "hey spot"], NameEn = "Spot" });
+        Assert.Equal(meant, guest.IsMeant(text));
+        if (rest != null) Assert.Equal(rest, guest.Without(text));
+        Assert.Equal(("Spot", "Đốm"), (guest.Who.NameIn(true), guest.Who.NameIn(false)));
+        Assert.Equal("Đốm", Someone.NameIn(true));   // no other name
+    }
+
+    [Theory]
     [InlineData("Đốm, open Notepad please", "open Notepad please")]
     [InlineData("anh Đốm: what's 2+2?", "what's 2+2?")]
     [InlineData("Đốm", "Đốm")]

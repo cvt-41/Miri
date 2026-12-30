@@ -74,7 +74,7 @@ public sealed class MiriBrain : IMiriBrain, IDisposable
     public async Task HandleAsync(string userText, CancellationToken ct)
     {
         userText = (userText ?? "").Trim();
-        var lang = DetectLanguage(userText);
+        var lang = LanguageOf(userText, _settings);
         if (userText.Length == 0) return;
         var corrected = TypoFixer.Fix(userText);
         if (!ReferenceEquals(corrected, userText))
@@ -156,7 +156,7 @@ public sealed class MiriBrain : IMiriBrain, IDisposable
     {
         userText = (userText ?? "").Trim();
         if (userText.Length == 0) return;
-        var lang = DetectLanguage(userText);
+        var lang = LanguageOf(userText, _settings);
         var reply = new ReplyWriter(_events);
         CancelBackgroundMemory();
         await _busy.WaitAsync(ct).ConfigureAwait(false);

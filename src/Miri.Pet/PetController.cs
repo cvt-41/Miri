@@ -301,7 +301,7 @@ public sealed class PetController
         if (_sulking)
         {
             _sulking = false;
-            Says?.Invoke("Fine... you're forgiven, meow.", false);
+            Says?.Invoke("Fine... you're forgiven, meow.", "Thôi được rồi... Miri tha lỗi cho bạn đó, meo.", false);
         }
         _b.Pet();
         Petted?.Invoke();
@@ -456,8 +456,8 @@ public sealed class PetController
     private bool _pinching, _pinchLeft, _sulking;
     private Point _pinchFrom;
 
-    /// <summary>A short line from Miri for the chat bubble (UI thread); true = clear the bubble's log first.</summary>
-    public event Action<string, bool>? Says;
+    /// <summary>A short line from Miri for the chat bubble (UI thread): (en, vi, fresh = clear the bubble's log first).</summary>
+    public event Action<string, string, bool>? Says;
 
     public bool Sulking => _sulking;
     public bool Pinching => _pinching;
@@ -498,7 +498,7 @@ public sealed class PetController
         if (_calmDays) return;
         _sulking = true;
         _sulkUntil = _sw.Elapsed.TotalSeconds + SulkMaxSeconds;
-        Says?.Invoke("Hmph! That's my cheek, meow... I'm not talking to you until I get a headpat.", true);
+        Says?.Invoke("Hmph! That's my cheek, meow... I'm not talking to you until I get a headpat.", "Hứ! Má của Miri mà, meo... Không xoa đầu là Miri không thèm nói chuyện với bạn nữa đâu.", true);
     }
 
     /// <summary>Cross about something else, until a headpat or until it's over.</summary>

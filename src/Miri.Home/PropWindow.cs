@@ -181,6 +181,7 @@ internal sealed class PropWindow : Window
         long ex = GetWindowLongPtr(Handle, GWL_EXSTYLE).ToInt64();
         SetWindowLongPtr(Handle, GWL_EXSTYLE, new IntPtr(ex | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE));
         HwndSource.FromHwnd(Handle)?.AddHook(WndProc);
+        DesktopLayer.KeepInPeek(Handle);
         ApplyBounds();
     }
 
@@ -462,6 +463,7 @@ internal sealed class OverlayWindow : Window
         long ex = GetWindowLongPtr(Handle, GWL_EXSTYLE).ToInt64();
         SetWindowLongPtr(Handle, GWL_EXSTYLE, new IntPtr(ex | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT));
         HwndSource.FromHwnd(Handle)?.AddHook(WndProc);
+        DesktopLayer.KeepInPeek(Handle);
         ApplyBounds();
     }
 
@@ -729,6 +731,7 @@ internal sealed class WishWindow : Window
         long ex = GetWindowLongPtr(Handle, GWL_EXSTYLE).ToInt64();
         SetWindowLongPtr(Handle, GWL_EXSTYLE, new IntPtr(ex | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT));
         HwndSource.FromHwnd(Handle)?.AddHook(WndProc);
+        DesktopLayer.KeepInPeek(Handle);
         Reposition();
     }
 

@@ -10,12 +10,20 @@ namespace Miri.App;
 
 /// <summary>One entry of the pack: names, texts, pictures and scenes.</summary>
 /// <param name="Names">How a message for this entry can begin.</param>
+/// <param name="NameEn">The name in English, when it's another one.</param>
 /// <param name="PersonaVi">The chat text for this entry. One per language: a small model mixes them up otherwise.</param>
 /// <param name="Frames">The json that belongs to every sheet.</param>
 /// <param name="Looks">"normal" and "tet", like the rooms.</param>
 /// <param name="HerPoses">Extra poses, by name.</param>
 internal sealed record ExtrasVisitor(string Name, List<string> Names, string PersonaVi, string PersonaEn, string Frames, Dictionary<string, ExtrasLook> Looks,
-    Dictionary<string, List<string>> HerPoses, List<ExtrasBeat> Evening, ExtrasDuo? Duo = null, ExtrasDecor? Decor = null);
+    Dictionary<string, List<string>> HerPoses, List<ExtrasBeat> Evening, ExtrasDuo? Duo = null, ExtrasDecor? Decor = null, string? NameEn = null, ExtrasBubble? Bubble = null)
+{
+    public string NameIn(bool english) => english ? NameEn ?? Name : Name;
+}
+
+/// <summary>What the chat bubble looks like for this entry; colours as "#RRGGBB".</summary>
+/// <param name="Trim">A thin line inside the frame.</param>
+internal sealed record ExtrasBubble(string Fill, string Shade, string Outline, string Trim, string Text, string Muted, string Font);
 
 /// <summary>A sprite sheet and extra pictures, as base64 PNGs.</summary>
 internal sealed record ExtrasLook(string Sheet, Dictionary<string, List<string>> Poses);
@@ -411,14 +419,19 @@ internal sealed record Guest(PetController Pet, ExtrasVisitor Who)
     public bool IsMeant(string text)
     {
         string words = ExtrasRules.Words(text);
-        return Who.Names.Exists(n => words.StartsWith(ExtrasRules.Words(n), StringComparison.Ordinal));
+        return Who.Names.Exists(n => words.StartsWith(ExtrasRules.Words(n), StringComparison.Ordinal)) || CalledInEnglish(text);
     }
+
+    /// <summary>The English name can be an everyday word, so alone it counts only as an address: "Name, ...", "Name ơi" or nothing else.</summary>
+    private bool CalledInEnglish(string text) =>
+        Who.NameEn is { } name && Regex.IsMatch(text, $@"^\W*{Regex.Escape(name)}\s*(?:[,:!?.]|ơi\b|$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <summary>The message without the name, whose accents would make any message look Vietnamese.</summary>
     public string Without(string text)
     {
         string words = ExtrasRules.Words(text);
         int count = Who.Names.Select(ExtrasRules.Words).Where(n => words.StartsWith(n, StringComparison.Ordinal)).Select(n => n.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length).DefaultIfEmpty().Max();
+        if (count == 0 && CalledInEnglish(text)) count = ExtrasRules.Words(Who.NameEn!).Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
         string rest = Regex.Replace(text, $@"^(?:\W*\w[\w'’\p{{M}}]*){{{count}}}\W*", "");
         return rest == "" ? text : rest;
     }

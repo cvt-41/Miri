@@ -38,18 +38,32 @@ internal sealed partial class TrayIcon : IDisposable
     private readonly Forms.ToolStripMenuItem _otherOutfit;
     private PetController? _guest;
 
+    private string T(string en, string vi) => _settings.English ? en : vi;
+
     /// <summary>Shows or hides the menu entries that depend on it; null = hide.</summary>
-    public void SetGuest(string? name, PetController? guest)
+    public void SetGuest(ExtrasVisitor? who, PetController? guest)
     {
         _guest = guest;
-        _feedGuest.Text = "Feed " + name;
+        _guestIs = who;
+        NameGuest();
         _feedGuest.Visible = guest != null;
-        _duoMenu.Text = $"{name} and Miri";
         _duoMenu.Visible = guest != null;
-        _smallHelpItem.Text = $"{name} helps a little";
         _smallHelpItem.Visible = guest != null;
-        _otherOutfit.Text = $"{name}'s outfit";
         _otherOutfit.Visible = guest != null;
+    }
+
+    public event Action? LanguageChanged;
+
+    private ExtrasVisitor? _guestIs;
+
+    /// <summary>The name depends on the language, which can change with any message.</summary>
+    private void NameGuest()
+    {
+        if (_guestIs?.NameIn(_settings.English) is not { } name) return;
+        _feedGuest.Text = "Feed " + name;
+        _duoMenu.Text = $"{name} and Miri";
+        _smallHelpItem.Text = $"{name} helps a little";
+        _otherOutfit.Text = $"{name}'s outfit";
     }
 
     public TrayIcon(SpriteSheet sheet, MiriSettings settings, PetController pet, Func<IMiriBrain?> brain,
@@ -64,7 +78,7 @@ internal sealed partial class TrayIcon : IDisposable
         (_image, _hIcon) = MakeIcon(sheet[PetAnimation.Sit].Frames[0]);
 
         var menu = _menu = new Forms.ContextMenuStrip { ShowImageMargin = false, ShowCheckMargin = true };
-        menu.Opening += (_, _) => { UpdateTetMenu(); UpdateDuoMenu(); };
+        menu.Opening += (_, _) => { UpdateTetMenu(); UpdateDuoMenu(); NameGuest(); };
         menu.Opened += (_, _) => MenuOpen = true;
         menu.Closed += (_, _) => MenuOpen = false;
         _talkFont = new Drawing.Font(Forms.Control.DefaultFont, Drawing.FontStyle.Bold);
@@ -92,7 +106,7 @@ internal sealed partial class TrayIcon : IDisposable
             _settings.House = houseItem.Checked;
             _settings.Save();
             if (!houseItem.Checked) house.Stop(closeHouse: true);
-            else if (!house.Start()) ShowBalloon("Miri's house", "The house app isn't installed with me. Open it yourself and I'll move in, meow.");
+            else if (!house.Start()) ShowBalloon(T("Miri's house", "Nhà của Miri"), T("The house app isn't installed with me. Open it yourself and I'll move in, meow.", "Chưa có ứng dụng nhà cài cùng Miri. Bạn tự mở lên là Miri dọn vào ngay nhé, meo."));
         });
         _duoMenu = new Forms.ToolStripMenuItem { Visible = false };
         _paceLively = new Forms.ToolStripMenuItem("Lively") { CheckOnClick = false };
@@ -115,6 +129,8 @@ internal sealed partial class TrayIcon : IDisposable
         _otherOutfit = ChoiceMenu("", () => _settings.OtherOutfit, c => _settings.OtherOutfit = c,
             ("auto", "Automatic (Tết outfit at Tết)"), ("everyday", "Everyday"), ("tet", "Tết"));
         _otherOutfit.Visible = false;
+        var language = ChoiceMenu("Language", () => _settings.Language, c => { _settings.Language = c; _seasons.Refresh(); LanguageChanged?.Invoke(); },
+            ("auto", "Automatic (follows your messages)"), ("vi", "Tiếng Việt"), ("en", "English"));
         _tetMenu = new Forms.ToolStripMenuItem("Tết");
         _tetOnItem = new Forms.ToolStripMenuItem("Celebrate Tết") { CheckOnClick = false };
         _tetOnItem.Click += (_, _) => Safe("Celebrate Tết", () =>
@@ -172,7 +188,7 @@ internal sealed partial class TrayIcon : IDisposable
 
         menu.Items.AddRange(new Forms.ToolStripItem[]
         {
-            talk, feed, _feedGuest, play, new Forms.ToolStripSeparator(), _modelMenu, _pauseItem, tease, houseItem, outfit, _otherOutfit, _duoMenu, _smallHelpItem, _tetMenu, loc, awake, startup, pick, updates, data, new Forms.ToolStripSeparator(), exit,
+            talk, feed, _feedGuest, play, new Forms.ToolStripSeparator(), _modelMenu, _pauseItem, tease, houseItem, outfit, _otherOutfit, language, _duoMenu, _smallHelpItem, _tetMenu, loc, awake, startup, pick, updates, data, new Forms.ToolStripSeparator(), exit,
         });
 
         _icon = new Forms.NotifyIcon
@@ -193,7 +209,7 @@ internal sealed partial class TrayIcon : IDisposable
         catch (Exception ex)
         {
             AppShell.Log($"Tray, {what}: {ex}");
-            ShowBalloon($"{what} didn't work", string.IsNullOrWhiteSpace(ex.Message) ? ex.GetType().Name : ex.Message);
+            ShowBalloon(T($"{what} didn't work", $"Không làm được: {what}"), string.IsNullOrWhiteSpace(ex.Message) ? ex.GetType().Name : ex.Message);
         }
     }
 
@@ -227,15 +243,16 @@ internal sealed partial class TrayIcon : IDisposable
             if (newer != null)
             {
                 _update = newer;
-                ShowBalloon($"Miri {newer.Version} is out!", $"You have {UpdateChecker.Current.ToString(3)}. Click here to " +
-                    (newer.SetupUrl != null ? "update, meow." : "open the download page, meow."));
+                ShowBalloon(T($"Miri {newer.Version} is out!", $"Đã có Miri {newer.Version}!"),
+                    T($"You have {UpdateChecker.Current.ToString(3)}. Click here to " + (newer.SetupUrl != null ? "update, meow." : "open the download page, meow."),
+                      $"Bạn đang dùng {UpdateChecker.Current.ToString(3)}. Bấm vào đây để " + (newer.SetupUrl != null ? "cập nhật nhé, meo." : "mở trang tải về nhé, meo.")));
             }
-            else if (!quietIfNone) { _update = null; ShowBalloon("Miri is up to date", $"Version {UpdateChecker.Current.ToString(3)} is the newest, meow."); }
+            else if (!quietIfNone) { _update = null; ShowBalloon(T("Miri is up to date", "Miri đã là bản mới nhất"), T($"Version {UpdateChecker.Current.ToString(3)} is the newest, meow.", $"Phiên bản {UpdateChecker.Current.ToString(3)} đã là mới nhất rồi, meo.")); }
         }
         catch (Exception ex)
         {
             AppShell.Log("Update check failed: " + ex.Message);
-            if (!quietIfNone) ShowBalloon("Couldn't check for updates", "Is the internet on? Try again later.");
+            if (!quietIfNone) ShowBalloon(T("Couldn't check for updates", "Không kiểm tra được bản cập nhật"), T("Is the internet on? Try again later.", "Mạng có bật không? Bạn thử lại sau nhé."));
         }
     }
 
@@ -244,13 +261,15 @@ internal sealed partial class TrayIcon : IDisposable
     {
         if (_update is not { } u || _installing) return;
         if (u.SetupUrl == null) { OpenUpdatePage(); return; }   // release without an installer attached
-        var ok = Forms.MessageBox.Show($"Update Miri to {u.Version} now?\n\nMiri downloads the installer from GitHub (about 80 MB), closes, and comes back updated. " +
-            "Your chats and settings are kept.", "Update Miri", Forms.MessageBoxButtons.YesNo, Forms.MessageBoxIcon.Question);
+        var ok = Forms.MessageBox.Show(
+            T($"Update Miri to {u.Version} now?\n\nMiri downloads the installer from GitHub (about 80 MB), closes, and comes back updated. Your chats and settings are kept.",
+              $"Cập nhật Miri lên bản {u.Version} ngay bây giờ?\n\nMiri sẽ tải bộ cài từ GitHub (khoảng 80 MB), tự đóng rồi mở lại bản mới. Tin nhắn và cài đặt của bạn vẫn được giữ nguyên."),
+            T("Update Miri", "Cập nhật Miri"), Forms.MessageBoxButtons.YesNo, Forms.MessageBoxIcon.Question);
         if (ok != Forms.DialogResult.Yes) return;
         _installing = true;
         try
         {
-            ShowBalloon("Downloading the update…", "Miri will restart by herself when it's ready, meow.");
+            ShowBalloon(T("Downloading the update…", "Đang tải bản cập nhật…"), T("Miri will restart by herself when it's ready, meow.", "Xong là Miri sẽ tự mở lại nhé, meo."));
             var setup = await UpdateChecker.DownloadSetupAsync(u);
             // Inno Setup silent update: no wizard, no Ollama, Start with Windows left as it was; it restarts Miri when done
             var psi = new ProcessStartInfo(setup, "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS=\"\"") { UseShellExecute = false, WorkingDirectory = Path.GetTempPath() };
@@ -261,7 +280,7 @@ internal sealed partial class TrayIcon : IDisposable
         catch (Exception ex)
         {
             AppShell.Log("Update failed: " + ex.Message);
-            ShowBalloon("Update failed", "Opening the download page instead, meow.");
+            ShowBalloon(T("Update failed", "Cập nhật thất bại"), T("Opening the download page instead, meow.", "Miri mở trang tải về để bạn tự tải nhé, meo."));
             OpenUpdatePage();
         }
         finally { _installing = false; }
@@ -342,7 +361,7 @@ internal sealed partial class TrayIcon : IDisposable
     {
         var menu = new Forms.ToolStripMenuItem(text);
         foreach (var (id, label) in choices)
-            menu.DropDownItems.Add(new Forms.ToolStripMenuItem(label, null, (_, _) => Safe("Outfit", () => { set(id); _settings.Save(); })) { Tag = id });
+            menu.DropDownItems.Add(new Forms.ToolStripMenuItem(label, null, (_, _) => Safe(string.IsNullOrEmpty(menu.Text) ? "Outfit" : menu.Text, () => { set(id); _settings.Save(); })) { Tag = id });
         menu.DropDownOpening += (_, _) =>
         {
             string on = Array.Exists(choices, c => c.Id == current()) ? current()! : choices[0].Id;

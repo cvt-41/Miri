@@ -134,7 +134,7 @@ internal sealed class LlmService
         }
         if (string.Equals(_lastNotice, used, StringComparison.OrdinalIgnoreCase)) return;
         _lastNotice = used;
-        _events.OnStatus($"{active} unavailable, using {used}");
+        _events.OnStatus(_settings.English ? $"{active} unavailable, using {used}" : $"Không dùng được {active}, Miri chuyển sang {used}");
     }
 
     /// <summary>Chat with the first available model in the fallback chain.</summary>
@@ -153,7 +153,7 @@ internal sealed class LlmService
                 {
                     if (needVision)
                     {
-                        if (!IsActive(model)) _events.OnStatus($"Switching to {model} to look at the picture...");
+                        if (!IsActive(model)) _events.OnStatus(_settings.English ? $"Switching to {model} to look at the picture..." : $"Miri đang chuyển sang {model} để xem hình...");
                         await UnloadOthersAsync(model, ct).ConfigureAwait(false);   // never two models in RAM at once
                         options = WithKeepAlive(options, "0");                       // big vision model: free RAM right after
                     }

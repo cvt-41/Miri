@@ -182,7 +182,7 @@ internal sealed class AgentLoop
                 _events.OnMood(PetMood.Confused);
                 reply.Say(L(lang,
                     $"I won't do that: {risk.Reason}. You'll have to do this part yourself, meow.",
-                    $"Miri sẽ không làm việc này: {risk.Reason}. Bạn tự làm phần này nhé, meo."));
+                    $"Miri sẽ không làm việc này: {HandsText.In(lang, risk.Reason)}. Bạn tự làm phần này nhé, meo."));
                 return reply.Text;
             }
 
@@ -221,7 +221,7 @@ internal sealed class AgentLoop
 
             history.Add($"{step}. {Describe(action, element)} -> {(exec.Success ? "ok" : "FAILED")}: {Truncate(exec.Message, 160)}");
             if (!exec.Success)
-                _events.OnStatus(L(lang, $"That didn't work: {Truncate(exec.Message, 80)}", $"Không được: {Truncate(exec.Message, 80)}"));
+                _events.OnStatus(L(lang, $"That didn't work: {Truncate(exec.Message, 80)}", $"Không được: {Truncate(HandsText.In(lang, exec.Message), 80)}"));
 
             // Let the UI settle. After opening/switching apps, wait until that app is really in front,
             // so the next step looks at it instead of whatever was there before.
@@ -284,7 +284,7 @@ internal sealed class AgentLoop
         if (risk.Level == RiskLevel.Blocked)
         {
             _events.OnMood(PetMood.Confused);
-            reply.Say(L(lang, $"I won't do that: {risk.Reason}", $"Miri sẽ không làm việc này: {risk.Reason}"));
+            reply.Say(L(lang, $"I won't do that: {risk.Reason}", $"Miri sẽ không làm việc này: {HandsText.In(lang, risk.Reason)}"));
             return reply.Text;
         }
 
@@ -309,7 +309,7 @@ internal sealed class AgentLoop
         else
         {
             _events.OnMood(PetMood.Confused);
-            reply.Say(L(lang, exec.Message, $"Miri không mở được: {exec.Message}"));
+            reply.Say(L(lang, exec.Message, $"Miri không mở được: {HandsText.In(lang, exec.Message)}"));
         }
         return reply.Text;
     }
@@ -357,7 +357,7 @@ internal sealed class AgentLoop
         if (risk.Level == RiskLevel.Blocked)
         {
             _events.OnMood(PetMood.Confused);
-            reply.Say(L(lang, $"I won't do that: {risk.Reason}", $"Miri sẽ không làm việc này: {risk.Reason}"));
+            reply.Say(L(lang, $"I won't do that: {risk.Reason}", $"Miri sẽ không làm việc này: {HandsText.In(lang, risk.Reason)}"));
             return reply.Text;
         }
         var decision = await _approval.RequestAsync(new ApprovalRequest(first, description, risk, null), ct).ConfigureAwait(false);
@@ -375,7 +375,7 @@ internal sealed class AgentLoop
         {
             var r = await Exec(first, start, ct).ConfigureAwait(false);
             _events.OnMood(r.Success ? PetMood.Happy : PetMood.Confused);
-            reply.Say(r.Success ? L(lang, $"{descEn}. Done, meow.", $"{descVi} rồi đó, meo.") : r.Message);
+            reply.Say(r.Success ? L(lang, $"{descEn}. Done, meow.", $"{descVi} rồi đó, meo.") : HandsText.In(lang, r.Message));
             return reply.Text;
         }
 
@@ -398,7 +398,7 @@ internal sealed class AgentLoop
         if (snap == null)
         {
             _events.OnMood(PetMood.Confused);
-            reply.Say(err ?? L(lang, $"I couldn't get {appTitle} on screen, meow.", $"Miri không mở được {appTitle}, meo."));
+            reply.Say(err != null ? HandsText.In(lang, err) : L(lang, $"I couldn't get {appTitle} on screen, meow.", $"Miri không mở được {appTitle}, meo."));
             return reply.Text;
         }
 
@@ -410,7 +410,7 @@ internal sealed class AgentLoop
             reply.Say(r.Success
                 ? L(lang, $"{appTitle} is up and I pressed play. If nothing is queued, tell me a song name, meow.",
                           $"Miri đã mở {appTitle} và bấm phát. Nếu chưa có bài nào trong hàng chờ, bạn nói tên bài nhé, meo.")
-                : r.Message);
+                : HandsText.In(lang, r.Message));
             return reply.Text;
         }
 
@@ -428,7 +428,7 @@ internal sealed class AgentLoop
             ? await Exec(new UiAction(ActionKind.Click, ElementId: nav.Id), page, ct).ConfigureAwait(false)
             : await Exec(new UiAction(ActionKind.PressKeys, Keys: appKey == "spotify" ? "ctrl+k" : "ctrl+f"), page, ct).ConfigureAwait(false);   // Ctrl+K is Spotify's search
         if (!open.Success)
-            return Stuck(open.Message);
+            return Stuck(HandsText.In(lang, open.Message));
 
         // 3) type the song into the search box (keyboard, so the app sees real typing), then Enter
         var (searchPage, box, lostBox) = await PollElementAsync(ownWindow, 6, 500, 500, InApp,
@@ -446,7 +446,7 @@ internal sealed class AgentLoop
                 new UiAction(ActionKind.PressKeys, Keys: "enter"),
             },
             searchPage, step => step.Kind == ActionKind.Click ? 300 : 250, ct).ConfigureAwait(false);
-        if (typeErr != null) return Stuck(typeErr.Message);
+        if (typeErr != null) return Stuck(HandsText.In(lang, typeErr.Message));
 
         // 4) wait for results, then press the Play button inside the best-matching row (only inside the app)
         var (results, best, lostResults) = await PollElementAsync(ownWindow, 6, 1800, 1200, InApp,
@@ -462,7 +462,7 @@ internal sealed class AgentLoop
             _events.OnMood(r.Success ? PetMood.Happy : PetMood.Confused);
             reply.Say(r.Success
                 ? L(lang, $"Playing \"{best.Name}\" in {appTitle}. Enjoy, meow.", $"Đang phát \"{best.Name}\" trong {appTitle}. Nghe vui nhé, meo.")
-                : L(lang, $"I found \"{best.Name}\" but couldn't press play: {r.Message}", $"Miri thấy \"{best.Name}\" nhưng không bấm phát được: {r.Message}"));
+                : L(lang, $"I found \"{best.Name}\" but couldn't press play: {r.Message}", $"Miri thấy \"{best.Name}\" nhưng không bấm phát được: {HandsText.In(lang, r.Message)}"));
             return reply.Text;
         }
 
@@ -523,7 +523,7 @@ internal sealed class AgentLoop
             {
                 await Task.Delay(400, ct).ConfigureAwait(false);
                 var r = await Exec(step, tabs, ct).ConfigureAwait(false);
-                if (!r.Success) return Fail(r.Message);
+                if (!r.Success) return Fail(HandsText.In(lang, r.Message));
             }
         }
 
@@ -537,7 +537,7 @@ internal sealed class AgentLoop
         var typeErr = await ExecStepsAsync(
             new[] { new UiAction(ActionKind.Click, ElementId: box.Id), new UiAction(ActionKind.TypeText, Text: "/"), new UiAction(ActionKind.PressKeys, Keys: "ctrl+a"), new UiAction(ActionKind.TypeText, Text: query), new UiAction(ActionKind.PressKeys, Keys: "enter") },
             page, _ => 300, ct).ConfigureAwait(false);
-        if (typeErr != null) return Fail(typeErr.Message);
+        if (typeErr != null) return Fail(HandsText.In(lang, typeErr.Message));
 
         // best matching video link below the search box (tab titles and the box itself echo the query too)
         var (results, best, lostResults) = await PollElementAsync(ownWindow, 8, 2000, 1000, InBrowser, s =>
@@ -556,7 +556,7 @@ internal sealed class AgentLoop
         _events.OnMood(click.Success ? PetMood.Happy : PetMood.Confused);
         reply.Say(click.Success
             ? L(lang, $"Playing \"{best.Name}\" on YouTube in {browser}. Enjoy, meow.", $"Đang phát \"{best.Name}\" trên YouTube trong {browser}. Nghe vui nhé, meo.")
-            : L(lang, $"I found \"{best.Name}\" but couldn't open it: {click.Message}", $"Miri thấy \"{best.Name}\" nhưng không mở được: {click.Message}"));
+            : L(lang, $"I found \"{best.Name}\" but couldn't open it: {click.Message}", $"Miri thấy \"{best.Name}\" nhưng không mở được: {HandsText.In(lang, click.Message)}"));
         return reply.Text;
 
         string Fail(string why)
@@ -783,6 +783,7 @@ internal sealed class AgentLoop
             ActionKind.TypeText => L(lang, $"Type \"{Truncate(a.Text ?? "", 80)}\" into {name}", $"Gõ \"{Truncate(a.Text ?? "", 80)}\" vào {name}"),
             ActionKind.PressKeys => L(lang, $"Press {a.Keys} in {app}", $"Nhấn {a.Keys} trong {app}"),
             ActionKind.Scroll => L(lang, $"Scroll {(a.ScrollAmount >= 0 ? "down" : "up")} in {name}", $"Cuộn {(a.ScrollAmount >= 0 ? "xuống" : "lên")} trong {name}"),
+            ActionKind.FocusWindow => L(lang, $"Switch to \"{a.Target}\"", $"Chuyển sang \"{a.Target}\""),
             ActionKind.OpenApp => L(lang, $"Open {a.Target}", $"Mở {a.Target}"),
             _ => a.Kind.ToString(),
         };

@@ -1,4 +1,5 @@
 ﻿using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Miri.Core;
 
@@ -51,8 +52,12 @@ public sealed class MiriSettings
     public string Outfit { get; set; } = "auto";
     /// <summary>The same for the other one: "auto", "everyday" or "tet".</summary>
     public string OtherOutfit { get; set; } = "auto";
-    /// <summary>Use English for Tết lines; updated from the language of each chat message.</summary>
-    public bool TetEnglish { get; set; }
+    /// <summary>Spoken language: "auto" (follows the last chat message), "vi", or "en".</summary>
+    public string Language { get; set; } = "auto";
+    /// <summary>True when the last chat message was in English (used when <see cref="Language"/> is "auto"); before the first one, the language of Windows.</summary>
+    public bool TetEnglish { get; set; } = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName != "vi";
+    /// <summary>Whether Miri currently speaks English (from <see cref="Language"/> and <see cref="TetEnglish"/>).</summary>
+    [JsonIgnore] public bool English => Language == "en" || Language != "vi" && TetEnglish;
     /// <summary>How often scenes play: "lively", "calm", or "off" (anything else counts as lively).</summary>
     public string Pace { get; set; } = "lively";
     /// <summary>One small task in the house is done quietly each day.</summary>

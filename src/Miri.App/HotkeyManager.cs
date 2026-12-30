@@ -21,18 +21,22 @@ internal sealed class HotkeyManager : IDisposable
     }
 
     /// <summary>Registers e.g. "Ctrl+Alt+K". Returns false with a reason when the combo is invalid or taken.</summary>
-    public bool Register(string combo, Action action, out string error)
+    public bool Register(string combo, Action action, out string error, bool english = true)
     {
         error = "";
         if (!TryParse(combo, out uint mods, out uint vk))
         {
-            error = $"Can't understand hotkey \"{combo}\" (use e.g. Ctrl+Alt+K).";
+            error = english
+                ? $"Can't understand hotkey \"{combo}\" (use e.g. Ctrl+Alt+K)."
+                : $"Miri không hiểu phím tắt \"{combo}\" (ví dụ: Ctrl+Alt+K).";
             return false;
         }
         int id = _nextId++;
         if (!Win32.RegisterHotKey(_hwnd, id, mods | MOD_NOREPEAT, vk))
         {
-            error = $"{combo} is already used by another app.";
+            error = english
+                ? $"{combo} is already used by another app."
+                : $"{combo} đã có ứng dụng khác dùng rồi.";
             return false;
         }
         _actions[id] = action;

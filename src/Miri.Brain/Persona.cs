@@ -20,8 +20,8 @@ internal static class Persona
         "Never invent specific facts, numbers or names you are unsure of; if you really don't know, say \"" + NotSureEn + "\" (in Vietnamese: \"" + NotSureVi + "\").";
 
     public static string LanguageRule(Lang lang) => lang == Lang.Vietnamese
-        ? "The user wrote in Vietnamese. You MUST reply only in natural Vietnamese (tiếng Việt có dấu)."
-        : "The user wrote in English. You MUST reply only in English.";
+        ? "You MUST reply only in natural Vietnamese (tiếng Việt có dấu), even if the user's message is in another language (unless they ask you to translate something, in which case the translation may contain the other language)."
+        : "You MUST reply only in English, even if the user's message is in another language (unless they ask you to translate something, in which case the translation may contain the other language).";
 
     /// <summary>Total budget for reference notes in one prompt (CPU prompt evaluation is the bottleneck).</summary>
     public const int MaxKnowledgeChars = 1200;

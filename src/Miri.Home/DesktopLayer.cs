@@ -123,12 +123,34 @@ internal sealed class DesktopLayer : IDisposable
         var (desktopAboveHelper, appAboveDesktop) = ProbeDesktop(desktopHwnd, miriPidCache);
         bool wantTopmost = desktopAboveHelper && !appAboveDesktop;
 
-        if (wantTopmost == _desktopShown) return;
         if (PropWindow.AnyMenuOpen && wantTopmost) return;
+        if (wantTopmost == _desktopShown)
+        {
+            // Raised with an app still above it, the desktop covers the furniture without a change of state.
+            if (Buried(WindowsAbove(desktopHwnd), _getOrderedHandles().Where(IsWindowVisible)))
+                ApplyOrderCore(leavingTopmost: false, desktopAboveHelper, desktopHwnd);
+            return;
+        }
 
         _desktopShown = wantTopmost;
         ApplyOrderCore(leavingTopmost: !wantTopmost, desktopAboveHelper, desktopHwnd);
         DesktopShownChanged?.Invoke();
+    }
+
+    internal static bool Buried(HashSet<IntPtr> aboveDesktop, IEnumerable<IntPtr> furniture) => furniture.Any(h => !aboveDesktop.Contains(h));
+
+    private static HashSet<IntPtr> WindowsAbove(IntPtr desktopHwnd)
+    {
+        var above = new HashSet<IntPtr>();
+        EnumWindows((hwnd, _) => hwnd != desktopHwnd && above.Add(hwnd), IntPtr.Zero);
+        return above;
+    }
+
+    /// <summary>Stays visible while Windows peeks at the desktop or at one window (a taskbar preview); others turn to glass.</summary>
+    public static void KeepInPeek(IntPtr hwnd)
+    {
+        int on = 1;
+        _ = DwmSetWindowAttribute(hwnd, DWMWA_EXCLUDED_FROM_PEEK, ref on, sizeof(int));
     }
 
     private (bool DesktopAboveHelper, bool AppAboveDesktop) ProbeDesktop(IntPtr desktopHwnd, Dictionary<uint, bool>? miriPidCache)
@@ -196,15 +218,14 @@ internal sealed class DesktopLayer : IDisposable
             while (after != IntPtr.Zero && own.Contains(after))
                 after = GetWindow(after, GW_HWNDPREV);
 
-            if (after != IntPtr.Zero && (GetWindowLongPtr(after, GWL_EXSTYLE).ToInt64() & WS_EX_TOPMOST) == 0)
+            if (after != IntPtr.Zero && (GetWindowLongPtr(after, GWL_EXSTYLE).ToInt64() & WS_EX_TOPMOST) != 0)
+                after = HWND_TOP;   // nothing normal in between; the bottom would be under the desktop
+            for (int i = handles.Count - 1; i >= 0; i--)
             {
-                for (int i = handles.Count - 1; i >= 0; i--)
-                {
-                    SetWindowPos(handles[i], after, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-                    after = handles[i];
-                }
-                return;
+                SetWindowPos(handles[i], after, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+                after = handles[i];
             }
+            return;
         }
 
         for (int i = handles.Count - 1; i >= 0; i--)
@@ -339,6 +360,7 @@ internal sealed class DesktopLayer : IDisposable
     private const uint SWP_NOACTIVATE = 0x0010;
     private const uint GW_HWNDPREV = 3;
     private const int DWMWA_EXTENDED_FRAME_BOUNDS = 9;
+    private const int DWMWA_EXCLUDED_FROM_PEEK = 12;
     private const int DWMWA_CLOAKED = 14;
     private const uint EVENT_SYSTEM_FOREGROUND = 0x0003;
     private const uint WINEVENT_OUTOFCONTEXT = 0x0000;
@@ -346,6 +368,7 @@ internal sealed class DesktopLayer : IDisposable
 
     private static readonly IntPtr HWND_TOPMOST = new(-1);
     private static readonly IntPtr HWND_NOTOPMOST = new(-2);
+    private static readonly IntPtr HWND_TOP = IntPtr.Zero;
     private static readonly IntPtr HWND_BOTTOM = new(1);
 
     [StructLayout(LayoutKind.Sequential)]
@@ -367,6 +390,7 @@ internal sealed class DesktopLayer : IDisposable
     [DllImport("user32.dll")] private static extern bool UnhookWinEvent(IntPtr hWinEventHook);
     [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out RECT pvAttribute, int cbAttribute);
     [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out int pvAttribute, int cbAttribute);
+    [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr hwnd, int dwAttribute, ref int pvAttribute, int cbAttribute);
     [DllImport("kernel32.dll")] private static extern IntPtr OpenProcess(uint dwDesiredAccess, bool bInheritHandle, uint dwProcessId);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern bool QueryFullProcessImageName(IntPtr hProcess, uint dwFlags, StringBuilder lpExeName, ref int lpdwSize);
     [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr hObject);

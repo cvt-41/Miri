@@ -33,7 +33,7 @@ internal sealed class NotebookWindow : Window
         _papers = papers;
         _backs = backs;
         _at = papers.Count - 1;
-        _english = settings.TetEnglish;
+        _english = settings.English;
 
         Title = "Miri";
         Width = 540;

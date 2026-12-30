@@ -27,6 +27,9 @@ public sealed class PixelPanel : Decorator
     public static readonly DependencyProperty ShadeProperty = DependencyProperty.Register(
         nameof(Shade), typeof(WpfBrush), typeof(PixelPanel),
         new FrameworkPropertyMetadata(Palette.Shade, FrameworkPropertyMetadataOptions.AffectsRender));
+    public static readonly DependencyProperty TrimProperty = DependencyProperty.Register(
+        nameof(Trim), typeof(WpfBrush), typeof(PixelPanel),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
     public static readonly DependencyProperty TailXProperty = DependencyProperty.Register(
         nameof(TailX), typeof(double), typeof(PixelPanel),
         new FrameworkPropertyMetadata(double.NaN, FrameworkPropertyMetadataOptions.AffectsRender,
@@ -37,6 +40,8 @@ public sealed class PixelPanel : Decorator
     public WpfBrush Fill { get => (WpfBrush)GetValue(FillProperty); set => SetValue(FillProperty, value); }
     public WpfBrush Outline { get => (WpfBrush)GetValue(OutlineProperty); set => SetValue(OutlineProperty, value); }
     public WpfBrush Shade { get => (WpfBrush)GetValue(ShadeProperty); set => SetValue(ShadeProperty, value); }
+    /// <summary>A thin line inside the outline; null = none.</summary>
+    public WpfBrush? Trim { get => (WpfBrush?)GetValue(TrimProperty); set => SetValue(TrimProperty, value); }
     public static readonly DependencyProperty TailOnTopProperty = DependencyProperty.Register(
         nameof(TailOnTop), typeof(bool), typeof(PixelPanel),
         new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsArrange | FrameworkPropertyMetadataOptions.AffectsRender));
@@ -90,6 +95,14 @@ public sealed class PixelPanel : Decorator
         dc.DrawRectangle(o, null, new Rect(w - p, 2 * p, p, h - 4 * p));
         foreach (var (cx, cy) in new[] { (p, p), (w - 2 * p, p), (p, h - 2 * p), (w - 2 * p, h - 2 * p) })
             dc.DrawRectangle(o, null, new Rect(cx, cy, p, p));
+        if (Trim is { } t)
+        {
+            double line = p / 3, l = 2 * p, r = w - 3 * p, b = h - 3 * p;
+            dc.DrawRectangle(t, null, new Rect(l, l, r - l, line));
+            dc.DrawRectangle(t, null, new Rect(l, b, r - l + line, line));
+            dc.DrawRectangle(t, null, new Rect(l, l, line, b - l));
+            dc.DrawRectangle(t, null, new Rect(r, l, line, b - l));
+        }
         if (top) dc.Pop();
 
         if (HasTail)

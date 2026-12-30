@@ -707,7 +707,7 @@ internal sealed partial class House : IDisposable
         RefreshSprite(p, now);
 
         int year = SeasonCalendar.Tet(now)?.Mung1.Year ?? SeasonCalendar.NextTet(now)?.Year ?? now.Year;
-        bool vi = !MiriSettings.Load().TetEnglish;
+        bool vi = !MiriSettings.Load().English;
         var (wishText, _) = TetText.Envelope(Random.Shared.Next(1, 15), year, vi);
 
         var k = Catalog.Find(p.Kind)!;

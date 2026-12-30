@@ -11,6 +11,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using Miri.Brain;
 using Miri.Core;
 using Miri.Pet;
 
@@ -20,6 +21,9 @@ namespace Miri.App;
 public partial class BubbleWindow : Window
 {
     private readonly FileShelf? _shelf;
+    private readonly MiriSettings _settings;
+    private readonly FontFamily _font;
+    private bool? _lastEnglish;
     private SpriteFrame? _envelopeFrame;
     private readonly DispatcherTimer _scrollPaintTimer;
     private int _scrollIndex;
@@ -34,15 +38,21 @@ public partial class BubbleWindow : Window
     private bool _below;            // bubble under her paws, tail pointing up
     private (int X, int Y)? _lastPx;
 
-    public BubbleWindow(FileShelf? shelf = null)
+    private bool English => _settings.English;
+    private string T(string en, string vi) => English ? en : vi;
+
+    public BubbleWindow(FileShelf? shelf = null, MiriSettings? settings = null)
     {
         InitializeComponent();
+        _font = FontFamily;
+        _settings = settings ?? new MiriSettings();
         _shelf = shelf;
         if (_shelf != null)
         {
             _shelf.Changed += OnShelfChanged;
             RefreshHeldFiles();
         }
+        Relabel();
         _scrollPaintTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
         _scrollPaintTimer.Tick += (_, _) =>
         {
@@ -240,7 +250,7 @@ public partial class BubbleWindow : Window
     public void BeginExchange(string userText)
     {
         ReplyText.Inlines.Clear();
-        ReplyText.Inlines.Add(new Run("> " + userText) { Foreground = Palette.Muted });
+        ReplyText.Inlines.Add(new Run("> " + userText) { Foreground = _muted });
         ReplyText.Inlines.Add(new LineBreak());
         _replyRun = null;
         ReplyScroll.Visibility = Visibility.Visible;
@@ -277,7 +287,7 @@ public partial class BubbleWindow : Window
     public void AppendNote(string text)
     {
         if (ReplyText.Inlines.Count > 0) ReplyText.Inlines.Add(new LineBreak());
-        ReplyText.Inlines.Add(new Run(text) { FontStyle = FontStyles.Italic, Foreground = Palette.Muted });
+        ReplyText.Inlines.Add(new Run(text) { FontStyle = FontStyles.Italic, Foreground = _muted });
         _replyRun = null;
         ReplyScroll.Visibility = Visibility.Visible;
         ReplyScroll.ScrollToEnd();
@@ -294,11 +304,49 @@ public partial class BubbleWindow : Window
         Input.CaretIndex = lead.Length;
     }
 
-    /// <summary>Whose bubble it is now.</summary>
-    public void SetSpeaker(string name)
+    /// <summary>Whose bubble it is now, and what theirs looks like; null = hers.</summary>
+    internal void SetSpeaker(string name, ExtrasBubble? look = null)
     {
         SpeakerText.Text = name;
-        Placeholder.Text = $"Ask {name}... (Enter sends, Esc closes)";
+        if (look != _look) SetLook(look);
+        Relabel();
+    }
+
+    private ExtrasBubble? _look;
+    private Brush _muted = Palette.Muted, _outline = Palette.Outline;
+
+    private void SetLook(ExtrasBubble? look)
+    {
+        _look = look;
+        Brush Of(string? color, SolidColorBrush hers)
+        {
+            if (color == null) return hers;
+            var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
+            b.Freeze();
+            return b;
+        }
+        _outline = Of(look?.Outline, Palette.Outline);
+        _muted = Of(look?.Muted, Palette.Muted);
+        Resources["OutlineBrush"] = Frame.Outline = _outline;
+        Resources["MutedBrush"] = _muted;
+        Resources["TextBrush"] = Of(look?.Text, Palette.Text);
+        Frame.Fill = Of(look?.Fill, Palette.Fur);
+        Frame.Shade = Of(look?.Shade, Palette.Shade);
+        Frame.Trim = look == null ? null : Of(look.Trim, Palette.Outline);
+        FontFamily = look == null ? _font : new FontFamily(look.Font);
+    }
+
+    private void Relabel()
+    {
+        Placeholder.Text = T($"Ask {SpeakerText.Text}... (Enter sends, Esc closes)", $"Hỏi {SpeakerText.Text}... (Enter gửi, Esc đóng)");
+        CloseButton.ToolTip = T("Close (Esc)", "Đóng (Esc)");
+        AutomationProperties.SetName(CloseButton, T("Close", "Đóng"));
+        YesAllButton.Content = T("Yes to all for this task", "Đồng ý tất cả cho việc này");
+        if (_lastEnglish != English)
+        {
+            _lastEnglish = English;
+            if (_shelf?.Items.Count > 0) RefreshHeldFiles();
+        }
     }
 
     public void SetStatus(string text) => StatusText.Text = text ?? "";
@@ -322,15 +370,17 @@ public partial class BubbleWindow : Window
         CloseScrollCard(focusInput: false);
 
         bool danger = request.Risk.Level == RiskLevel.Dangerous;
+        string reason = HandsText.In(English ? Lang.English : Lang.Vietnamese, request.Risk.Reason ?? "");
         ApprovalTitle.Text = string.IsNullOrWhiteSpace(request.Description) ? Describe(request.Action) : request.Description;
         ApprovalReason.Text = danger
-            ? "Careful: " + (string.IsNullOrWhiteSpace(request.Risk.Reason) ? "this can't be undone." : request.Risk.Reason)
-            : request.Risk.Reason ?? "";
+            ? T("Careful: ", "Cẩn thận: ") + (string.IsNullOrWhiteSpace(reason) ? T("this can't be undone.", "việc này không hoàn tác được.") : reason)
+            : reason;
         ApprovalReason.Visibility = string.IsNullOrWhiteSpace(ApprovalReason.Text) ? Visibility.Collapsed : Visibility.Visible;
         ApprovalReason.Foreground = danger ? Palette.Danger : Palette.Muted;
         YesAllButton.Visibility = danger ? Visibility.Collapsed : Visibility.Visible;
-        YesButton.Content = "Yes";
-        NoButton.Content = "No";
+        YesButton.Content = T("Yes", "Đồng ý");
+        NoButton.Content = T("No", "Không");
+        NoButton.BorderBrush = Palette.Outline;
         YesButton.Background = danger ? Palette.DangerShade : new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xE3, 0xE6, 0xB8));
         YesButton.BorderBrush = danger ? Palette.Danger : Palette.Outline;
         ApprovalCard.Outline = danger ? Palette.Danger : Palette.Outline;
@@ -362,11 +412,12 @@ public partial class BubbleWindow : Window
         YesAllButton.Visibility = Visibility.Collapsed;
         YesButton.Content = yes;
         NoButton.Content = no;
+        NoButton.BorderBrush = _outline;
         YesButton.Background = new SolidColorBrush(Color.FromRgb(0xE3, 0xE6, 0xB8));
-        YesButton.BorderBrush = Palette.Outline;
-        ApprovalCard.Outline = Palette.Outline;
+        YesButton.BorderBrush = _outline;
+        ApprovalCard.Outline = _outline;
         ApprovalCard.Shade = Palette.Shade;
-        Frame.Outline = Palette.Outline;
+        Frame.Outline = _outline;
         ApprovalCard.Visibility = Visibility.Visible;
 
         var tcs = new TaskCompletionSource<ApprovalDecision>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -400,18 +451,18 @@ public partial class BubbleWindow : Window
         _yesNoCard = false;
         _approvalReg.Dispose();
         ApprovalCard.Visibility = Visibility.Collapsed;
-        Frame.Outline = Palette.Outline;
+        Frame.Outline = _outline;
         if (IsVisible && IsActive) Input.Focus();
     }
 
-    private static string Describe(UiAction a) => a.Kind switch
+    private string Describe(UiAction a) => a.Kind switch
     {
-        ActionKind.Click => $"Click element #{a.ElementId}?",
-        ActionKind.TypeText => $"Type \"{a.Text}\" into #{a.ElementId}?",
-        ActionKind.PressKeys => $"Press {a.Keys}?",
-        ActionKind.Scroll => $"Scroll #{a.ElementId} by {a.ScrollAmount}?",
-        ActionKind.FocusWindow => $"Switch to \"{a.Target}\"?",
-        ActionKind.OpenApp => $"Open {a.Target}?",
+        ActionKind.Click => T($"Click element #{a.ElementId}?", $"Bấm phần tử #{a.ElementId}?"),
+        ActionKind.TypeText => T($"Type \"{a.Text}\" into #{a.ElementId}?", $"Gõ \"{a.Text}\" vào #{a.ElementId}?"),
+        ActionKind.PressKeys => T($"Press {a.Keys}?", $"Nhấn {a.Keys}?"),
+        ActionKind.Scroll => T($"Scroll #{a.ElementId} by {a.ScrollAmount}?", $"Cuộn #{a.ElementId} {a.ScrollAmount} nấc?"),
+        ActionKind.FocusWindow => T($"Switch to \"{a.Target}\"?", $"Chuyển sang \"{a.Target}\"?"),
+        ActionKind.OpenApp => T($"Open {a.Target}?", $"Mở {a.Target}?"),
         _ => a.Kind + "?",
     };
 
@@ -419,6 +470,7 @@ public partial class BubbleWindow : Window
 
     public void SetEnvelopes(IReadOnlyList<int> numbers, bool vietnamese)
     {
+        Relabel();
         if (numbers.Count == 0)
         {
             Envelopes.ItemsSource = null;
@@ -528,7 +580,7 @@ public partial class BubbleWindow : Window
             }, TaskScheduler.FromCurrentSynchronizationContext());
     }
 
-    private static List<ChipItem> BuildChips(IReadOnlyList<HeldFile> items, (bool Exists, bool IsDir)[] state)
+    private List<ChipItem> BuildChips(IReadOnlyList<HeldFile> items, (bool Exists, bool IsDir)[] state)
     {
         var chips = new List<ChipItem>(items.Count);
         for (int i = 0; i < items.Count; i++)
@@ -541,8 +593,9 @@ public partial class BubbleWindow : Window
             {
                 Path = f.Path,
                 Name = name,
-                ToolTip = exists ? f.Path : $"{f.Path} (moved or deleted)",
-                ForgetLabel = $"Forget {name}",
+                ToolTip = exists ? f.Path : $"{f.Path} {T("(moved or deleted)", "(đã di chuyển hoặc xóa)")}",
+                ForgetToolTip = T("Forget this file", "Quên tệp này"),
+                ForgetLabel = T($"Forget {name}", $"Quên {name}"),
                 Exists = exists,
                 Icon = ShellIcons.Get(f.Path, exists && state[i].IsDir),
             });
@@ -619,6 +672,7 @@ public partial class BubbleWindow : Window
         public required string Path { get; init; }
         public required string Name { get; init; }
         public required string ToolTip { get; init; }
+        public required string ForgetToolTip { get; init; }
         public required string ForgetLabel { get; init; }
         public required bool Exists { get; init; }
         public ImageSource? Icon { get; init; }

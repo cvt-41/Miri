@@ -57,8 +57,9 @@ internal sealed class AppShell : IMiriEvents, IApprovalGate
         };
         _pet.PositionChanged += () => Follow(_pet);
         _pet.Clicked += () => ToggleChat(_pet);
-        _pet.Says += (text, fresh) =>
+        _pet.Says += (en, vi, fresh) =>
         {
+            string text = T(en, vi);
             if (fresh && !_busy) _bubble.ClearReply();   // never wipe a running exchange   // each pinch starts a clean bubble, so the lines don't pile up
             if (!_busy && (fresh || !BubbleOpen)) Say(text);   // closes again by itself
             else ShowNote(text);
@@ -113,6 +114,16 @@ internal sealed class AppShell : IMiriEvents, IApprovalGate
         if (_over == pet) _bubble.Reposition(pet.Bounds);
     }
 
+    private string T(string en, string vi) => _settings.English ? en : vi;
+    private string SpeakerOf(PetController pet) => _guest is { } g && g.Pet == pet ? g.Who.NameIn(_settings.English) : "Miri";
+    private void SetSpeaker(PetController pet) => _bubble.SetSpeaker(SpeakerOf(pet), _guest is { } g && g.Pet == pet ? g.Who.Bubble : null);
+
+    public void OnLanguageChanged()
+    {
+        SetSpeaker(_over);
+        if (_bubble.IsVisible) _bubble.Begin(GuestLead(_over));
+    }
+
     private void Show(PetController pet, bool focusInput)
     {
         if (_over != pet && _bubble.IsVisible)
@@ -121,7 +132,7 @@ internal sealed class AppShell : IMiriEvents, IApprovalGate
             pet.HoldStill = true;
         }
         _over = pet;
-        _bubble.SetSpeaker(_guest is { } g && g.Pet == pet ? g.Who.Name : "Miri");
+        SetSpeaker(pet);
         _bubble.ShowAbove(pet.Bounds, focusInput);
     }
 
@@ -147,17 +158,17 @@ internal sealed class AppShell : IMiriEvents, IApprovalGate
 
     public void AttachBrain(IMiriBrain brain) => _brain = brain;
 
-    public void ReportStartupError(string what, Exception ex)
+    public void ReportStartupError(string what, Exception ex, string? whatVi = null)
     {
         Log($"{what}: {ex}");
         Show(_pet, focusInput: false);
-        _bubble.AppendNote($"{what}: {ex.Message}");
+        _bubble.AppendNote($"{(_settings.English || whatVi == null ? what : whatVi)}: {ex.Message}");
         _pet.SetMood(PetMood.Confused);
         _idleMoodTimer.Start();
     }
 
     /// <summary>In the language of the chat.</summary>
-    public string In(ExtrasText text) => string.Join("\n", _settings.TetEnglish ? text.En : text.Vi);
+    public string In(ExtrasText text) => string.Join("\n", _settings.English ? text.En : text.Vi);
 
     /// <summary>A line of her own, in a bubble that closes again unless you're using it.</summary>
     public void Say(string text, PetController? who = null)
@@ -194,7 +205,7 @@ internal sealed class AppShell : IMiriEvents, IApprovalGate
     }
 
     /// <summary>The name that the next message begins with.</summary>
-    private string GuestLead(PetController pet) => _guest is { } g && g.Pet == pet ? g.Who.Name + ", " : "";
+    private string GuestLead(PetController pet) => _guest is { } g && g.Pet == pet ? g.Who.NameIn(_settings.English) + ", " : "";
 
     private void ToggleChat(PetController pet)
     {
@@ -216,7 +227,7 @@ internal sealed class AppShell : IMiriEvents, IApprovalGate
         if (r.OverLimit > 0)
         {
             _pet.Play(PetAnimation.Sad, 1.5);
-            ShowNote($"My paws are full: I can hold {FileShelf.Max} files.");
+            ShowNote(T($"My paws are full: I can hold {FileShelf.Max} files.", $"Tay Miri đầy rồi: Miri chỉ giữ được {FileShelf.Max} tệp thôi."));
         }
         else if (r.Added > 0)
         {
@@ -234,12 +245,13 @@ internal sealed class AppShell : IMiriEvents, IApprovalGate
         }
         if (_busy)
         {
-            _bubble.SetStatus($"Still busy... ({_settings.StopHotkey} stops me)");
+            _bubble.SetStatus(T($"Still busy... ({_settings.StopHotkey} stops me)", $"vẫn đang bận... (bấm {_settings.StopHotkey} để dừng)"));
             return;
         }
         var guest = _guest is { } g && g.IsMeant(text) ? g : null;
         string said = guest?.Without(text) ?? text;
         _seasons?.NoteChatLanguage(said);
+        SetSpeaker(_over);
         _bubble.BeginExchange(text);
         var talker = guest?.Pet ?? _pet;
         if (_over != talker) Show(talker, focusInput: true);
@@ -262,7 +274,7 @@ internal sealed class AppShell : IMiriEvents, IApprovalGate
         var brain = _brain;
         if (brain == null)
         {
-            _bubble.AppendNote("My brain isn't connected, meow. (Check the error log in the data folder.)");
+            _bubble.AppendNote(T("My brain isn't connected, meow. (Check the error log in the data folder.)", "Não Miri chưa kết nối được, meo. (Bạn kiểm tra tệp nhật ký lỗi trong thư mục dữ liệu nhé.)"));
             _talker.SetMood(PetMood.Confused);
             _idleMoodTimer.Start();
             return;
@@ -275,10 +287,10 @@ internal sealed class AppShell : IMiriEvents, IApprovalGate
         if (_talker != talker) _talker.SetMood(PetMood.Idle);
         _talker = talker;
         _talker.SetMood(PetMood.Thinking);
-        _bubble.SetStatus("thinking...");
+        _bubble.SetStatus(T("thinking...", "đang nghĩ..."));
         try
         {
-            await Task.Run(() => guest == null ? brain.HandleAsync(text, cts.Token) : brain.HandleAsync(said, TextUtil.DetectLanguage(said) == Lang.Vietnamese ? guest.Who.PersonaVi : guest.Who.PersonaEn, cts.Token), cts.Token);
+            await Task.Run(() => guest == null ? brain.HandleAsync(text, cts.Token) : brain.HandleAsync(said, TextUtil.LanguageOf(said, _settings) == Lang.Vietnamese ? guest.Who.PersonaVi : guest.Who.PersonaEn, cts.Token), cts.Token);
             if (!cts.IsCancellationRequested) _bubble.SetStatus("");
         }
         catch (OperationCanceledException)
@@ -288,7 +300,7 @@ internal sealed class AppShell : IMiriEvents, IApprovalGate
         catch (Exception ex)
         {
             Log("HandleAsync: " + ex);
-            _bubble.AppendNote("Mrrp... something went wrong: " + ex.Message);
+            _bubble.AppendNote(T("Mrrp... something went wrong: ", "Meo... có gì đó trục trặc rồi: ") + ex.Message);
             _bubble.SetStatus("");
             _talker.SetMood(PetMood.Confused);
         }
@@ -309,13 +321,13 @@ internal sealed class AppShell : IMiriEvents, IApprovalGate
         Show(_talker, focusInput: false);
         if (cts == null || !_busy)
         {
-            _bubble.SetStatus("nothing to stop, meow");
+            _bubble.SetStatus(T("nothing to stop, meow", "không có gì để dừng đâu, meo"));
             return;
         }
         try { cts.Cancel(); } catch (ObjectDisposedException) { }
         _highlight.HideHighlight();
-        _bubble.AppendNote("Okay, I stopped. Paws off.");
-        _bubble.SetStatus("stopped");
+        _bubble.AppendNote(T("Okay, I stopped. Paws off.", "Được rồi, dừng lại rồi đó. Không đụng gì nữa."));
+        _bubble.SetStatus(T("stopped", "đã dừng"));
         _talker.SetMood(PetMood.Confused);
         _idleMoodTimer.Start();
     }
@@ -414,11 +426,11 @@ internal sealed class AppShell : IMiriEvents, IApprovalGate
         int gen = ++_askGen;
         _asker = _pet;
         Show(_pet, focusInput: true);
-        _bubble.SetStatus(danger ? "needs a careful yes" : "may I?");
+        _bubble.SetStatus(danger ? T("needs a careful yes", "cần bạn xác nhận kỹ") : T("may I?", "cho Miri làm nhé?"));
         try
         {
             var decision = await _bubble.AskApproval(request, ct);
-            _bubble.SetStatus(decision == ApprovalDecision.No ? "okay, not doing that" : "on it");
+            _bubble.SetStatus(decision == ApprovalDecision.No ? T("okay, not doing that", "được rồi, không làm nữa") : T("on it", "làm ngay nè"));
             return decision;
         }
         finally

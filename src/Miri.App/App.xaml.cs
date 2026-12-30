@@ -70,7 +70,7 @@ public partial class App : System.Windows.Application
 
         Step("bubble");
         var shelf = FileShelf.Load(FileShelf.DefaultPath);
-        _bubble = new BubbleWindow(shelf);
+        _bubble = new BubbleWindow(shelf, settings);
         IntPtr bubbleHwnd = _bubble.Handle;      // created now so the brain can exclude it
         _highlight = new HighlightWindow();
 
@@ -84,7 +84,7 @@ public partial class App : System.Windows.Application
         }
         catch (Exception ex)
         {
-            _shell.ReportStartupError("My brain didn't start", ex);
+            _shell.ReportStartupError("My brain didn't start", ex, "Não Miri không khởi động được");
         }
 
         Step("tray");
@@ -106,7 +106,8 @@ public partial class App : System.Windows.Application
             };
         }
         _tray = new TrayIcon(sheet, settings, pet, () => _shell.Brain, _shell.OpenChat, _seasons, _house, Quit);
-        if (_visitor is { } visitor) visitor.Changed += () => _tray.SetGuest(extras?.Visitor?.Name, visitor.Pet);
+        _tray.LanguageChanged += shell.OnLanguageChanged;
+        if (_visitor is { } visitor) visitor.Changed += () => _tray.SetGuest(extras?.Visitor, visitor.Pet);
         // Best effort: never leave a stale tray icon behind when the process dies without OnExit.
         AppDomain.CurrentDomain.ProcessExit += (_, _) => { DisposeTray(); PetController.RestorePointer(); };
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
@@ -117,15 +118,20 @@ public partial class App : System.Windows.Application
 
         Step("hotkeys");
         _hotkeys = new HotkeyManager(_petWindow.Handle);
+        bool en = settings.English;
         var problems = new List<string>();
-        if (!_hotkeys.Register(settings.ChatHotkey, _shell.OpenChat, out var err1))
-            problems.Add($"Chat hotkey: {err1} Click me or the tray icon to chat instead.");
-        if (!_hotkeys.Register(settings.StopHotkey, _shell.StopCurrent, out var err2))
-            problems.Add($"Stop hotkey: {err2}");
+        if (!_hotkeys.Register(settings.ChatHotkey, _shell.OpenChat, out var err1, en))
+            problems.Add(en
+                ? $"Chat hotkey: {err1} Click me or the tray icon to chat instead."
+                : $"Phím tắt trò chuyện: {err1} Bạn bấm vào Miri hoặc biểu tượng khay để trò chuyện nhé.");
+        if (!_hotkeys.Register(settings.StopHotkey, _shell.StopCurrent, out var err2, en))
+            problems.Add(en ? $"Stop hotkey: {err2}" : $"Phím tắt dừng: {err2}");
         if (problems.Count > 0)
         {
-            string fix = $"To pick another combo, edit \"ChatHotkey\" / \"StopHotkey\" in {MiriSettings.SettingsPath} and restart Miri.";
-            _tray.ShowBalloon("Miri: hotkey problem", string.Join("\n", problems) + "\n" + fix);
+            string fix = en
+                ? $"To pick another combo, edit \"ChatHotkey\" / \"StopHotkey\" in {MiriSettings.SettingsPath} and restart Miri."
+                : $"Để đổi tổ hợp khác, bạn sửa \"ChatHotkey\" / \"StopHotkey\" trong {MiriSettings.SettingsPath} rồi mở lại Miri nhé.";
+            _tray.ShowBalloon(en ? "Miri: hotkey problem" : "Miri: lỗi phím tắt", string.Join("\n", problems) + "\n" + fix);
             _shell.ShowNote(string.Join(" ", problems) + " " + fix);
             AppShell.Log("Hotkey registration failed: " + string.Join(" | ", problems));
         }

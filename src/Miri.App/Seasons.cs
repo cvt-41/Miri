@@ -71,7 +71,7 @@ internal sealed class Seasons
         var now = HouseClock.Now;
         var today = DateOnly.FromDateTime(now);
         bool enabled = IsEnabled;
-        bool vi = !_settings.TetEnglish;
+        bool vi = !_settings.English;
         string flower = _settings.TetFlower ?? "mai";
         if (!_dirty && _settings.Outfit == _lastOutfit && today == _lastDay && enabled == _lastEnabled && vi == _lastVietnamese &&
             string.Equals(flower, _lastFlower, StringComparison.OrdinalIgnoreCase))
@@ -160,7 +160,7 @@ internal sealed class Seasons
         var now = HouseClock.Now;
         if (SeasonCalendar.Tet(now) is not { } tet) return;
         int year = tet.Mung1.Year;
-        bool vi = !_settings.TetEnglish;
+        bool vi = !_settings.English;
 
         if (tet.Greeting)
         {
@@ -178,6 +178,7 @@ internal sealed class Seasons
 
     public void NoteChatLanguage(string text)
     {
+        if (TextUtil.EitherLanguage(text)) return;
         bool english = TextUtil.DetectLanguage(text) == Lang.English;
         if (_settings.TetEnglish == english) return;
         _settings.TetEnglish = english;
@@ -190,7 +191,7 @@ internal sealed class Seasons
     {
         if (_bubble.ApprovalPending) return;
         _bubble.ShowAbove(_pet.Bounds, focusInput: true);
-        _bubble.ShowScrollCard(wish, ScrollYearLine(HouseClock.Now), !_settings.TetEnglish);
+        _bubble.ShowScrollCard(wish, ScrollYearLine(HouseClock.Now), !_settings.English);
     }
 
     private void OpenEnvelope(int number)
@@ -211,7 +212,7 @@ internal sealed class Seasons
         _dirty = true;
         Refresh();
 
-        bool vi = !_settings.TetEnglish;
+        bool vi = !_settings.English;
         var (wish, sticker) = TetText.Envelope(number, tet.Mung1.Year, vi);
         _bubble.AppendNote(wish);
         _pet.Play(PetAnimation.Happy, 1.5);
@@ -232,7 +233,7 @@ internal sealed class Seasons
     private void GiveScroll(string input, int index)
     {
         var now = HouseClock.Now;
-        bool vi = !_settings.TetEnglish;
+        bool vi = !_settings.English;
         var choice = ScrollText.Choose(input, index);
         if (SaveToShelf(
                 () => ScrollPainter.Paint(choice.Phrase, choice.For, ScrollYearLine(now)),

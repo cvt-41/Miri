@@ -2,6 +2,7 @@
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
+using Miri.Core;
 
 namespace Miri.Brain;
 
@@ -56,6 +57,20 @@ internal static class TextUtil
         // "a", "la", "on", "con"... overlap with English, so require a clear share.
         return hits >= 2 && hits * 3 >= tokens.Count ? Lang.Vietnamese : Lang.English;
     }
+
+    public static Lang LanguageOf(string text, MiriSettings s) => s.Language switch
+    {
+        "vi" => Lang.Vietnamese,
+        "en" => Lang.English,
+        _ when EitherLanguage(text) => s.TetEnglish ? Lang.English : Lang.Vietnamese,
+        _ => DetectLanguage(text),
+    };
+
+    private static readonly HashSet<string> SaidInBoth = ["ok", "oke", "okay", "okie", "hi", "hello", "bye", "wow", "haha", "hihi", "miri"];
+
+    /// <summary>"ok", "hi Miri" or "2+2" don't tell which language it is.</summary>
+    public static bool EitherLanguage(string text) =>
+        !text.Any(c => VietnameseChars.IndexOf(char.ToLowerInvariant(c)) >= 0) && Tokenize(text).All(t => SaidInBoth.Contains(t) || t.All(char.IsDigit));
 
     public static string L(Lang lang, string en, string vi) => lang == Lang.Vietnamese ? vi : en;
 
