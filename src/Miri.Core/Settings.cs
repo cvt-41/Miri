@@ -47,6 +47,10 @@ public sealed class MiriSettings
     public bool? Tet { get; set; }
     /// <summary>Tết flower variant: "mai" (yellow) or "dao" (pink).</summary>
     public string TetFlower { get; set; } = "mai";
+    /// <summary>What she wears: "auto" (the Tết outfit in season), "none", "mai" or "dao".</summary>
+    public string Outfit { get; set; } = "auto";
+    /// <summary>The same for the other one: "auto", "everyday" or "tet".</summary>
+    public string OtherOutfit { get; set; } = "auto";
     /// <summary>Use English for Tết lines; updated from the language of each chat message.</summary>
     public bool TetEnglish { get; set; }
     /// <summary>How often scenes play: "lively", "calm", or "off" (anything else counts as lively).</summary>

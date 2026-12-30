@@ -73,7 +73,7 @@ internal sealed partial class Visitor
         bool okWhen = play.When switch
         {
             null or "" => true,
-            "tet" => Look == "tet",
+            "tet" => _her.Outfit != Outfit.None,   // it is about her hat
             "plain" => Look != "tet",
             "night" => night,
             "sulk" => true,

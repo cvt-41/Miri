@@ -12,7 +12,7 @@ namespace Miri.App;
 internal sealed class HouseLife
 {
     private readonly PetController _pet;
-    private readonly Func<bool> _uiBusy;
+    private readonly Func<bool> _uiBusy, _inSeason;
     private readonly Dispatcher _ui = Dispatcher.CurrentDispatcher;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly HouseMind _mind;
@@ -44,11 +44,13 @@ internal sealed class HouseLife
     public event Action<List<ExtrasText>>? PapersOpened;
 
     /// <param name="uiBusy">True while the brain works or the chat bubble / an approval is showing.</param>
-    public HouseLife(PetController pet, Func<bool> uiBusy, Extras? extras = null)
+    /// <param name="inSeason">True on the days of the Tết room.</param>
+    public HouseLife(PetController pet, Func<bool> uiBusy, Func<bool> inSeason, Extras? extras = null)
     {
         _extras = extras;
         _pet = pet;
         _uiBusy = uiBusy;
+        _inSeason = inSeason;
         _mind = new HouseMind(pet.Visit, pet.EndVisit, pet.CarryVisit, () => Environment.TickCount64 / 1000.0, Random.Shared);
         _timer.Tick += (_, _) => Tick();
         pet.Arrived += id =>
@@ -177,10 +179,10 @@ internal sealed class HouseLife
         return true;
     }
 
-    /// <summary>The room changes together with her outfit.</summary>
+    /// <summary>The room follows the season, not what she wears.</summary>
     private void SendTheme()
     {
-        string theme = _pet.Outfit == Outfit.None ? "normal" : "tet";
+        string theme = _inSeason() ? "tet" : "normal";
         if (theme == _theme) return;
         _theme = theme;
         _client?.Send(new HouseMessage(HouseProtocol.Theme, Id: theme));

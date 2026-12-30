@@ -88,15 +88,15 @@ public partial class App : System.Windows.Application
         }
 
         Step("tray");
-        var shell = _shell;
+        var (shell, seasons) = (_shell, _seasons);
         var extras = LoadExtras();
         _shell.Extras = extras;
-        _house = new HouseLife(pet, () => shell.IsBusy || shell.BubbleOpen || _visitor?.Playing == true, extras);
+        _house = new HouseLife(pet, () => shell.IsBusy || shell.BubbleOpen || _visitor?.Playing == true, () => seasons.InSeason, extras);
         _house.Touched += () => _mischief?.Wait();
         _house.PapersOpened += papers => NotebookWindow.Open(papers, extras!.Backs, settings);
         if (extras != null)
         {
-            _visitor = new Visitor(pet, _house, extras, shell, settings);
+            _visitor = new Visitor(pet, _house, extras, shell, settings, () => seasons.InSeason);
             extras.Said += t => shell.Say(shell.In(t));
             extras.Advanced += s =>
             {

@@ -9,6 +9,22 @@ using Miri.Pet;
 
 namespace Miri.App;
 
+/// <summary>What to wear, from the choice in the tray and the season. Unknown choices count as "auto".</summary>
+internal static class Wardrobe
+{
+    public static Outfit Hers(string? choice, bool inSeason, string? flower) => choice switch
+    {
+        "none" => Outfit.None,
+        "mai" => Outfit.TetMai,
+        "dao" => Outfit.TetDao,
+        _ when !inSeason => Outfit.None,
+        _ => string.Equals(flower, "dao", StringComparison.OrdinalIgnoreCase) ? Outfit.TetDao : Outfit.TetMai,
+    };
+
+    public static string Other(string? choice, bool inSeason) =>
+        choice == "tet" || choice != "everyday" && inSeason ? "tet" : "normal";
+}
+
 /// <summary>Coordinates Tết outfit, calm days, daily notes, lucky envelopes and xin chữ scrolls on the UI thread.</summary>
 internal sealed class Seasons
 {
@@ -24,6 +40,7 @@ internal sealed class Seasons
     private bool _lastEnabled;
     private bool _lastVietnamese;
     private string _lastFlower = "";
+    private string? _lastOutfit;
 
     public Seasons(MiriSettings settings, PetController pet, BubbleWindow bubble, FileShelf shelf)
     {
@@ -43,6 +60,9 @@ internal sealed class Seasons
         CultureInfo.CurrentUICulture.Name,
         TimeZoneInfo.Local.Id);
 
+    /// <summary>The days of the Tết outfit and room, whatever is worn.</summary>
+    public bool InSeason { get; private set; }
+
     private static string OutputFolder =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Miri");
 
@@ -53,20 +73,20 @@ internal sealed class Seasons
         bool enabled = IsEnabled;
         bool vi = !_settings.TetEnglish;
         string flower = _settings.TetFlower ?? "mai";
-        if (!_dirty && today == _lastDay && enabled == _lastEnabled && vi == _lastVietnamese &&
+        if (!_dirty && _settings.Outfit == _lastOutfit && today == _lastDay && enabled == _lastEnabled && vi == _lastVietnamese &&
             string.Equals(flower, _lastFlower, StringComparison.OrdinalIgnoreCase))
             return;
 
         _dirty = false;
+        _lastOutfit = _settings.Outfit;
         _lastDay = today;
         _lastEnabled = enabled;
         _lastVietnamese = vi;
         _lastFlower = flower;
 
         var tet = enabled ? SeasonCalendar.Tet(now) : null;
-        _pet.Outfit = tet is { Outfit: true }
-            ? (string.Equals(flower, "dao", StringComparison.OrdinalIgnoreCase) ? Outfit.TetDao : Outfit.TetMai)
-            : Outfit.None;
+        InSeason = tet is { Outfit: true };
+        _pet.Outfit = Wardrobe.Hers(_settings.Outfit, InSeason, flower);
         _pet.CalmDays = tet is { CalmDays: true };
 
         if (tet == null || tet.EnvelopesReady <= 0)

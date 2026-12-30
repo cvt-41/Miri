@@ -96,6 +96,7 @@ internal sealed partial class Visitor
     private SceneKind _sceneKind;
     private string? _sceneSpotId;
     private Action<bool>? _onSceneEnd;
+    private readonly Func<bool> _inSeason;
     private bool _interrupted, _herSent, _himSent, _workApplied;
     private double _since = double.NaN;     // ready since then
     private double _closeChatAt = double.NaN;
@@ -103,9 +104,9 @@ internal sealed partial class Visitor
 
     private static double Now => Environment.TickCount64 / 1000.0;
 
-    public Visitor(PetController her, HouseLife house, Extras extras, AppShell shell, MiriSettings settings)
+    public Visitor(PetController her, HouseLife house, Extras extras, AppShell shell, MiriSettings settings, Func<bool> inSeason)
     {
-        (_her, _house, _extras, _shell, _settings) = (her, house, extras, shell, settings);
+        (_her, _house, _extras, _shell, _settings, _inSeason) = (her, house, extras, shell, settings, inSeason);
         house.SpotsChanged += OnSpots;
         house.Ticked += Tick;
         house.Fireworks += OnFireworks;
@@ -249,7 +250,7 @@ internal sealed partial class Visitor
         return _sheets[look] = SpriteFactory.Load(png, who.Frames, look);
     }
 
-    private string Look => _her.Outfit == Outfit.None ? "normal" : "tet";
+    private string Look => Wardrobe.Other(_settings.OtherOutfit, _inSeason());
 
     // ------------------------------------------------------------------ scenes
 

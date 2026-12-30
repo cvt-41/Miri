@@ -35,6 +35,7 @@ internal sealed partial class TrayIcon : IDisposable
     private readonly Forms.ToolStripMenuItem _paceCalm;
     private readonly Forms.ToolStripMenuItem _paceOff;
     private readonly Forms.ToolStripMenuItem _smallHelpItem;
+    private readonly Forms.ToolStripMenuItem _otherOutfit;
     private PetController? _guest;
 
     /// <summary>Shows or hides the menu entries that depend on it; null = hide.</summary>
@@ -47,6 +48,8 @@ internal sealed partial class TrayIcon : IDisposable
         _duoMenu.Visible = guest != null;
         _smallHelpItem.Text = $"{name} helps a little";
         _smallHelpItem.Visible = guest != null;
+        _otherOutfit.Text = $"{name}'s outfit";
+        _otherOutfit.Visible = guest != null;
     }
 
     public TrayIcon(SpriteSheet sheet, MiriSettings settings, PetController pet, Func<IMiriBrain?> brain,
@@ -107,6 +110,11 @@ internal sealed partial class TrayIcon : IDisposable
             _settings.Save();
         });
         UpdateDuoMenu();
+        var outfit = ChoiceMenu("Miri's outfit", () => _settings.Outfit, c => { _settings.Outfit = c; _seasons.Refresh(); },
+            ("auto", "Automatic (Tết outfit at Tết)"), ("none", "None"), ("mai", "Tết, mai (yellow)"), ("dao", "Tết, đào (pink)"));
+        _otherOutfit = ChoiceMenu("", () => _settings.OtherOutfit, c => _settings.OtherOutfit = c,
+            ("auto", "Automatic (Tết outfit at Tết)"), ("everyday", "Everyday"), ("tet", "Tết"));
+        _otherOutfit.Visible = false;
         _tetMenu = new Forms.ToolStripMenuItem("Tết");
         _tetOnItem = new Forms.ToolStripMenuItem("Celebrate Tết") { CheckOnClick = false };
         _tetOnItem.Click += (_, _) => Safe("Celebrate Tết", () =>
@@ -164,7 +172,7 @@ internal sealed partial class TrayIcon : IDisposable
 
         menu.Items.AddRange(new Forms.ToolStripItem[]
         {
-            talk, feed, _feedGuest, play, new Forms.ToolStripSeparator(), _modelMenu, _pauseItem, tease, houseItem, _duoMenu, _smallHelpItem, _tetMenu, loc, awake, startup, pick, updates, data, new Forms.ToolStripSeparator(), exit,
+            talk, feed, _feedGuest, play, new Forms.ToolStripSeparator(), _modelMenu, _pauseItem, tease, houseItem, outfit, _otherOutfit, _duoMenu, _smallHelpItem, _tetMenu, loc, awake, startup, pick, updates, data, new Forms.ToolStripSeparator(), exit,
         });
 
         _icon = new Forms.NotifyIcon
@@ -327,6 +335,20 @@ internal sealed partial class TrayIcon : IDisposable
             AppShell.Log("Tray, Model menu: " + ex);
             if (loading is { IsDisposed: false }) loading.Text = "(couldn't list models)";
         }
+    }
+
+    /// <summary>A submenu where one choice is ticked; the first one also for a value it doesn't know.</summary>
+    private Forms.ToolStripMenuItem ChoiceMenu(string text, Func<string?> current, Action<string> set, params (string Id, string Label)[] choices)
+    {
+        var menu = new Forms.ToolStripMenuItem(text);
+        foreach (var (id, label) in choices)
+            menu.DropDownItems.Add(new Forms.ToolStripMenuItem(label, null, (_, _) => Safe("Outfit", () => { set(id); _settings.Save(); })) { Tag = id });
+        menu.DropDownOpening += (_, _) =>
+        {
+            string on = Array.Exists(choices, c => c.Id == current()) ? current()! : choices[0].Id;
+            foreach (Forms.ToolStripMenuItem item in menu.DropDownItems) item.Checked = (string?)item.Tag == on;
+        };
+        return menu;
     }
 
     private void SetPace(string pace)
