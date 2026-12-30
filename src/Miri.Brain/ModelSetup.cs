@@ -60,7 +60,9 @@ public static class ModelAdvisor
         settings.AlternateModel = pair.Vision;
         settings.VisionModel = pair.Vision;
         settings.ModelSetupDone = true;
-        settings.Save();
+        // the switch already happened in memory; a failed write mustn't report the whole switch as failed
+        try { settings.Save(); }
+        catch (Exception ex) { Logs.Error("Model switch: could not save settings: " + ex.Message); }
 
         foreach (var m in old.Where(m => !m.Equals(pair.Chat, StringComparison.OrdinalIgnoreCase) && !m.Equals(pair.Vision, StringComparison.OrdinalIgnoreCase)))
         {
@@ -68,17 +70,5 @@ public static class ModelAdvisor
             try { await client.DeleteAsync(m, ct).ConfigureAwait(false); } catch (OllamaException) { }   // already gone: fine
         }
         status.Report("Done");
-    }
-
-    /// <summary>Self-check for <see cref="Recommend"/>; throws on regression.</summary>
-    public static void SelfCheck()
-    {
-        void Is(double ram, double vram, string want)
-        {
-            var got = Pairs[Recommend(new PcSpecs(ram, vram, ""))].Label;
-            if (got != want) throw new Exception($"ram {ram} vram {vram}: {got}, want {want}");
-        }
-        Is(3.8, 0, "Light"); Is(6.5, 0.5, "Light"); Is(7.4, 0.5, "Balanced"); Is(15.4, 0.5, "Balanced"); Is(64, 0, "Balanced");
-        Is(14.5, 0.5, "Balanced"); Is(16, 8, "Strong"); Is(16, 12, "Strong"); Is(16, 16, "Power"); Is(32, 6, "Power");
     }
 }

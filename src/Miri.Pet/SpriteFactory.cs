@@ -112,20 +112,37 @@ public static class SpriteFactory
 
     public static SpriteSheet Load(string pngPath, string jsonPath)
     {
-        var meta = JsonSerializer.Deserialize<SheetJson>(File.ReadAllText(jsonPath), JsonOpts)
-                   ?? throw new InvalidDataException("empty sprite json");
+        using var fs = File.OpenRead(pngPath);
+        return Load(fs, File.ReadAllText(jsonPath), pngPath);
+    }
 
-        BitmapSource src;
-        using (var fs = File.OpenRead(pngPath))
-        {
-            var dec = BitmapDecoder.Create(fs, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
-            src = dec.Frames[0];
-        }
+    private static (uint[] Pixels, int W, int H) Decode(Stream png)
+    {
+        BitmapSource src = BitmapDecoder.Create(png, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad).Frames[0];
         if (src.Format != PixelFormats.Bgra32)
             src = new FormatConvertedBitmap(src, PixelFormats.Bgra32, null, 0);
-        int w = src.PixelWidth, h = src.PixelHeight;
-        var all = new uint[w * h];
-        src.CopyPixels(all, w * 4, 0);
+        var all = new uint[src.PixelWidth * src.PixelHeight];
+        src.CopyPixels(all, src.PixelWidth * 4, 0);
+        return (all, src.PixelWidth, src.PixelHeight);
+    }
+
+    /// <summary>Single pictures as one animation; as <paramref name="kind"/> it's dressed like that one.</summary>
+    public static SpriteAnimation Pose(IEnumerable<byte[]> pngs, int frameMs, PetAnimation? kind = null)
+    {
+        var frames = pngs.Select(p =>
+        {
+            using var ms = new MemoryStream(p);
+            var (px, w, h) = Decode(ms);
+            return new SpriteFrame(px, w, h);
+        }).ToList();
+        return new SpriteAnimation("", frames, [.. frames.Select(_ => frameMs)], kind);
+    }
+
+    public static SpriteSheet Load(Stream png, string json, string source)
+    {
+        var meta = JsonSerializer.Deserialize<SheetJson>(json, JsonOpts)
+                   ?? throw new InvalidDataException("empty sprite json");
+        var (all, w, h) = Decode(png);
 
         int fw = meta.FrameWidth, fh = meta.FrameHeight;
         var dict = new Dictionary<PetAnimation, SpriteAnimation>();
@@ -151,11 +168,11 @@ public static class SpriteFactory
         }
 
         // Anything the user's sheet lacks comes from the procedural set.
-        var fallback = Generate();
+        SpriteSheet? fallback = null;
         foreach (var kind in Enum.GetValues<PetAnimation>())
-            if (!dict.ContainsKey(kind)) dict[kind] = fallback[kind];
+            if (!dict.ContainsKey(kind)) dict[kind] = (fallback ??= Generate())[kind];
 
-        return new SpriteSheet(fw, fh, dict, pngPath);
+        return new SpriteSheet(fw, fh, dict, source);
     }
 
     private sealed class SheetJson

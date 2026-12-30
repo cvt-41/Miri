@@ -48,6 +48,14 @@ public static class ScreenMetrics
     public static Rect ToDip(System.Drawing.Rectangle r) =>
         new(r.X / _scale, r.Y / _scale, r.Width / _scale, r.Height / _scale);
 
+    /// <summary>
+    /// Window top-left in whole physical pixels for a sprite of <paramref name="sizePx"/> whose left edge and feet
+    /// are given in DIPs. Rounds the feet row, so it lands exactly on a floor's physical edge.
+    /// </summary>
+    public static (int X, int Y) ToWindowPx(double xDip, double feetYDip, double scale, int sizePx) =>
+        ((int)Math.Round(xDip * scale, MidpointRounding.AwayFromZero),
+         (int)Math.Round(feetYDip * scale, MidpointRounding.AwayFromZero) - sizePx);
+
     /// <summary>Cursor position in DIPs.</summary>
     public static Point CursorDip()
     {

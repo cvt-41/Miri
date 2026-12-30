@@ -31,12 +31,14 @@
     <ProjectReference Include="..\Miri.Brain\Miri.Brain.csproj" />
     <ProjectReference Include="..\Miri.Hands\Miri.Hands.csproj" />
     <ProjectReference Include="..\Miri.Pet\Miri.Pet.csproj" />
+    <InternalsVisibleTo Include="Miri.Tests" />
   </ItemGroup>
 
   <ItemGroup>
     <Content Include="..\..\knowledge\**\*.md" LinkBase="knowledge" CopyToOutputDirectory="PreserveNewest" />
     <!-- user-editable sprite sheet (loaded instead of the procedural one when present) -->
     <Content Include="..\..\assets\sprites\miri.png;..\..\assets\sprites\miri.json" LinkBase="assets\sprites" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\assets\sprites\miri.png')" />
+    <EmbeddedResource Include="..\..\assets\season\extras.dat" LogicalName="extras.dat" Condition="Exists('..\..\assets\season\extras.dat')" />
   </ItemGroup>
 
   <ItemGroup>

@@ -504,30 +504,31 @@ internal static class PixelArt
         var list = new List<AnimDef>
         {
             // Durations: one entry per frame; the frame count comes from the array length.
-            Anim("Sit", new[] { 1200, 110, 110, 110, 1300, 60, 90, 60 }, SitIdleFrame),
-            Anim("Walk", Enumerable.Repeat(63, 8).ToArray(), WalkFrame), // same ~500 ms cycle as before, so feet match ground speed
-            Anim("Sleep", new[] { 600, 500, 500, 600, 500, 500 }, SleepFrame),
+            Anim("Sit", new[] { 1200, 100, 100, 133, 1300, 67, 100, 67 }, SitIdleFrame),
+            Anim("Walk", Enumerable.Repeat(67, 8).ToArray(), WalkFrame), // 2 ticks a frame at 32/s: a 500 ms cycle, so feet match ground speed
+            Anim("Sleep", new[] { 750, 500, 500, 750, 500, 500 }, SleepFrame),
             Anim("Think", new[] { 300, 300, 300, 200, 400, 300 }, ThinkFrame),
-            Anim("Talk", new[] { 100, 100, 110, 100, 100, 120 }, TalkFrame),
-            Anim("Happy", new[] { 300, 200, 90, 90, 90, 600 }, HappyFrame),
-            Anim("Confused", new[] { 120, 120, 300, 300, 150, 150 }, ConfusedFrame),
+            Anim("Talk", new[] { 100, 100, 100, 100, 100, 133 }, TalkFrame),
+            Anim("Happy", new[] { 300, 200, 100, 100, 100, 600 }, HappyFrame),
+            Anim("Confused", new[] { 133, 133, 300, 300, 167, 167 }, ConfusedFrame),
             Anim("Point", new[] { 200, 200, 200, 200 }, PointFrame),
-            Anim("Crouch", new[] { 50, 50, 1000 }, CrouchFrame), // squashes down, then holds
-            Anim("Jump", new[] { 80, 80, 80, 80 }, JumpFrame),
-            Anim("Fall", new[] { 80, 80, 80, 80 }, FallFrame),
-            Anim("ReachUp", new[] { 130, 130, 130, 130 }, ReachUpFrame),
-            Anim("ReachDown", new[] { 130, 130, 130, 130 }, ReachDownFrame),
-            Anim("Purr", Enumerable.Repeat(220, 6).ToArray(), PurrFrame),
+            Anim("Crouch", new[] { 67, 67, 1000 }, CrouchFrame), // squashes down, then holds
+            Anim("Jump", new[] { 67, 67, 67, 67 }, JumpFrame),
+            Anim("Fall", new[] { 67, 67, 67, 67 }, FallFrame),
+            Anim("ReachUp", new[] { 133, 133, 133, 133 }, ReachUpFrame),
+            Anim("ReachDown", new[] { 133, 133, 133, 133 }, ReachDownFrame),
+            Anim("Purr", Enumerable.Repeat(219, 6).ToArray(), PurrFrame),
             Anim("Eat", Meal.Select(s => s.Ms).ToArray(), EatFrame), // 4.5 s, the time it's played
             Anim("Smug", Enumerable.Repeat(250, 6).ToArray(), SmugFrame),
-            Anim("Sad", new[] { 450, 220, 220, 220, 220, 570 }, SadFrame), // < 2 s, the time it's played
-            Anim("Hug", new[] { 150, 150, 150, 150 }, f => HugFrame(f)),
-            Anim("Nudge", new[] { 110, 110, 110, 110 }, NudgeFrame),
+            Anim("Sad", new[] { 467, 219, 219, 219, 219, 567 }, SadFrame), // < 2 s, the time it's played
+            Anim("Hug", new[] { 167, 167, 167, 167 }, f => HugFrame(f)),
+            Anim("Nudge", new[] { 100, 100, 100, 100 }, NudgeFrame),
             Anim("Tug", new[] { 100, 100, 100, 100 }, f => TugFrame(f)),
-            Anim("Climb", new[] { 170, 140, 140, 140, 140, 140, 140, 170 }, ClimbFrame), // < 1.25 s, the time it's played
-            Anim("PullDot", new[] { 110, 110, 110, 110 }, f => TugFrame(f, SeekDot)),
-            Anim("Pinch", new[] { 120, 120, 120, 120 }, PinchFrame),
+            Anim("Climb", new[] { 167, 133, 133, 133, 133, 133, 133, 167 }, ClimbFrame), // < 1.25 s, the time it's played
+            Anim("PullDot", new[] { 100, 100, 100, 100 }, f => TugFrame(f, SeekDot)),
+            Anim("Pinch", new[] { 133, 133, 133, 133 }, PinchFrame),
             Anim("Sulk", new[] { 1200, 300, 600, 500, 300, 400 }, SulkFrame),
+            Anim("LookAway", new[] { 150, 100, 150, 1600 }, LookAwayFrame), // 2 s, the time it's played
         };
         return list;
     }
@@ -990,6 +991,21 @@ internal static class PixelArt
         c.Stamp(Blush, 8, 13); c.Stamp(Blush, 19, 13);
         c.Stamp(AngerMark, 24, f is 1 or 4 ? 2 : 1);
         if (f == 4) c.Stamp(TailFlick, 24, 20);   // tail flicks while she peeks
+    });
+
+    private static readonly string[] EyesAside = // pupils all the way to one side
+    {
+        "wggw____wggw",
+        "gehp____gehp",
+        "geep____geep",
+        "wggw____wggw",
+    };
+
+    // An ear flicks twice, then she glances to the side.
+    private static Canvas LookAwayFrame(int f) => SitFrame(c =>
+    {
+        if (f is 0 or 2) c.Stamp(EarTwitchLeft, 4, 3);
+        if (f == 3) c.Stamp(EyesAside, 8, 9);
     });
 
     private static Canvas SmugFrame(int f) => SitFrame(c =>

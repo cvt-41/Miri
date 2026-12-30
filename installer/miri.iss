@@ -50,6 +50,7 @@ Source: "THIRD-PARTY-NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\Miri"; Filename: "{app}\Miri.App.exe"
+Name: "{group}\Miri's House"; Filename: "{app}\Miri.Home.exe"
 Name: "{group}\Uninstall Miri"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\Miri"; Filename: "{app}\Miri.App.exe"; Tasks: desktopicon
 
@@ -62,6 +63,7 @@ Type: filesandordirs; Name: "{app}"
 Type: files; Name: "{autodesktop}\Miri.lnk"
 
 [Run]
+Filename: "{app}\Miri.Home.exe"; Flags: nowait; Check: HouseWasOpen
 Filename: "{app}\Miri.App.exe"; Description: "Launch Miri"; Flags: nowait postinstall skipifsilent
 Filename: "{app}\Miri.App.exe"; Flags: nowait; Check: WizardSilent
 
@@ -72,7 +74,7 @@ const
 
 var
   DownloadPage: TDownloadWizardPage;
-  NeedOllama, HaveWinget: Boolean;
+  NeedOllama, HaveWinget, HouseOpen: Boolean;
 
 function CmdOk(const Params: String): Boolean;
 var Rc: Integer;
@@ -85,11 +87,26 @@ begin
   Result := FileExists(ExpandConstant('{localappdata}\Programs\Ollama\ollama.exe')) or CmdOk('where ollama');
 end;
 
-{ stop a running Miri before files are replaced }
-function PrepareToInstall(var NeedsRestart: Boolean): String;
+function HouseWasOpen: Boolean;
+begin
+  Result := HouseOpen;
+end;
+
+{ stop Miri first (she would open the house again), then let the house put the user's wallpaper back and close }
+procedure StopApps;
 var Rc: Integer;
 begin
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/IM Miri.App.exe /F', '', SW_HIDE, ewWaitUntilTerminated, Rc);
+  if FileExists(ExpandConstant('{app}\Miri.Home.exe')) then
+    Exec(ExpandConstant('{app}\Miri.Home.exe'), '--restore', '', SW_HIDE, ewWaitUntilTerminated, Rc);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/IM Miri.Home.exe /F', '', SW_HIDE, ewWaitUntilTerminated, Rc);
+end;
+
+{ stop running apps before files are replaced; an open house opens again afterwards }
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  HouseOpen := CheckForMutexes('Local\Miri.House.SingleInstance');
+  StopApps;
   Result := '';
 end;
 
@@ -163,10 +180,9 @@ begin
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
-var Rc: Integer;
 begin
   if CurUninstallStep = usUninstall then
-    Exec(ExpandConstant('{sys}\taskkill.exe'), '/IM Miri.App.exe /F', '', SW_HIDE, ewWaitUntilTerminated, Rc);
+    StopApps;
   if CurUninstallStep = usPostUninstall then
     RegDeleteValue(HKCU, RunKey, 'Miri');   { also set from the tray, so remove it whoever added it; user data in %LOCALAPPDATA%\Miri stays }
 end;

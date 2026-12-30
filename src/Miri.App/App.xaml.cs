@@ -12,6 +12,7 @@ public partial class App : System.Windows.Application
     partial void AddLocalExtras();
 
     private Mutex? _mutex;
+    private PetController? _pet;
     private PetWindow? _petWindow;
     private BubbleWindow? _bubble;
     private HighlightWindow? _highlight;
@@ -21,13 +22,16 @@ public partial class App : System.Windows.Application
     private Composition.Parts? _parts;
     private Miri.Hands.UiaSurfaceFinder? _surfaces;
     private Mischief? _mischief;
+    private Seasons? _seasons;
+    private HouseLife? _house;
+    private Visitor? _visitor;
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
-        _mutex = new Mutex(true, @"Local\Miri.PixelKitten.SingleInstance", out bool first);
+        _mutex = new Mutex(true, @"Local\Miri.PixelKitten.SingleInstance" + MiriSettings.DevSuffix, out bool first);
         if (!first)
         {
             _mutex.Dispose();
@@ -58,20 +62,21 @@ public partial class App : System.Windows.Application
         var sheet = SpriteFactory.LoadOrCreate(exeDir, exportDir);
 
         Step("pet");
-        var pet = new PetController(sheet, settings.Scale);
-        try { pet.SurfaceFinder = _surfaces = new Miri.Hands.UiaSurfaceFinder(); }   // drop onto video players etc.
-        catch (Exception ex) { AppShell.Log("Surface finder unavailable: " + ex.Message); }
+        var pet = _pet = new PetController(sheet, settings.Scale);
+        pet.SurfaceFinder = _surfaces = new Miri.Hands.UiaSurfaceFinder();   // drop onto video players etc.
         Step("pet window");
         _petWindow = new PetWindow(pet);
         _petWindow.Show();                       // sets ScreenMetrics from the real DPI
 
         Step("bubble");
-        _bubble = new BubbleWindow();
+        var shelf = FileShelf.Load(FileShelf.DefaultPath);
+        _bubble = new BubbleWindow(shelf);
         IntPtr bubbleHwnd = _bubble.Handle;      // created now so the brain can exclude it
         _highlight = new HighlightWindow();
 
         Step("shell + brain");
-        _shell = new AppShell(settings, pet, _bubble, _highlight);
+        _seasons = new Seasons(settings, pet, _bubble, shelf);
+        _shell = new AppShell(settings, pet, _petWindow, _bubble, _highlight, shelf, _seasons);
         try
         {
             _parts = Composition.Create(settings, _shell, _shell, bubbleHwnd);
@@ -83,7 +88,25 @@ public partial class App : System.Windows.Application
         }
 
         Step("tray");
-        _tray = new TrayIcon(sheet, settings, pet, () => _shell.Brain, _shell.OpenChat, Quit);
+        var shell = _shell;
+        var extras = LoadExtras();
+        _shell.Extras = extras;
+        _house = new HouseLife(pet, () => shell.IsBusy || shell.BubbleOpen || _visitor?.Playing == true, extras);
+        _house.Touched += () => _mischief?.Wait();
+        _house.PapersOpened += papers => NotebookWindow.Open(papers, extras!.Backs, settings);
+        if (extras != null)
+        {
+            _visitor = new Visitor(pet, _house, extras, shell, settings);
+            extras.Said += t => shell.Say(shell.In(t));
+            extras.Advanced += s =>
+            {
+                if (s.Note is not { } note) return;
+                pet.Play(PetAnimation.Happy, 2);
+                shell.ShowNote(shell.In(note));
+            };
+        }
+        _tray = new TrayIcon(sheet, settings, pet, () => _shell.Brain, _shell.OpenChat, _seasons, _house, Quit);
+        if (_visitor is { } visitor) visitor.Changed += () => _tray.SetGuest(extras?.Visitor?.Name, visitor.Pet);
         // Best effort: never leave a stale tray icon behind when the process dies without OnExit.
         AppDomain.CurrentDomain.ProcessExit += (_, _) => { DisposeTray(); PetController.RestorePointer(); };
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
@@ -108,15 +131,32 @@ public partial class App : System.Windows.Application
         }
 
         Step("start");
+        _seasons.Refresh();
         pet.Start();
-        var shell = _shell;
-        _mischief = new Mischief(settings, pet, () => shell.IsBusy || shell.BubbleOpen);
+        _mischief = new Mischief(settings, pet, () => shell.IsBusy || shell.BubbleOpen || _visitor?.Playing == true, _seasons.Tick);
+        _visitor?.Watch(_mischief);
         _mischief.Start();
+        if (settings.House)
+        {
+            Step("house");
+            try { _house.Start(); } catch (Exception ex) { AppShell.Log("House: " + ex); }
+        }
         AddLocalExtras();
         if (!settings.ModelSetupDone) { Step("model picker"); new ModelSetupWindow(settings, () => shell.Brain).Show(); }
         Step("ready");
         if (settings.CheckForUpdates && DateTime.Now - settings.LastUpdateCheck > TimeSpan.FromDays(1))
             _ = _tray.CheckForUpdatesAsync(quietIfNone: true);   // once a day; only speaks up when there is something new   // first start: pick models for this PC
+    }
+
+    private static Extras? LoadExtras()
+    {
+        using var file = typeof(App).Assembly.GetManifestResourceStream("extras.dat");
+        if (file == null) return null;
+        using var all = new MemoryStream();
+        file.CopyTo(all);
+        if (ExtrasPack.Read(all.ToArray()) is not { } pack) return null;
+        var state = ExtrasState.Load(ExtrasState.DefaultPath);
+        return new Extras(pack, state, () => state.Save(ExtrasState.DefaultPath), () => HouseClock.Now);
     }
 
     /// <summary>Startup trail in %LOCALAPPDATA%\Miri\startup.log (rewritten each launch): the last line shows where a crash happened.</summary>
@@ -142,9 +182,19 @@ public partial class App : System.Windows.Application
         Shutdown();
     }
 
+    /// <summary>
+    /// What acts on its own stops first, then what it uses. The windows are already closed here. Every wait is
+    /// bounded: the updater quits Miri right after starting the installer.
+    /// </summary>
     protected override void OnExit(ExitEventArgs e)
     {
         PetController.RestorePointer();
+        try { _mischief?.Stop(); } catch { }   // puts a pulled-back song back
+        try { _house?.Stop(closeHouse: false); } catch { }
+        try { _visitor?.Leave(); } catch { }
+        try { _seasons?.Stop(); } catch { }
+        try { _pet?.Stop(); } catch { }
+        try { _shell?.Shutdown(); } catch { }  // cancels a running chat before the brain goes
         try { _hotkeys?.Dispose(); } catch { }
         DisposeTray();
         if (_parts != null)

@@ -29,7 +29,8 @@ public sealed class PixelPanel : Decorator
         new FrameworkPropertyMetadata(Palette.Shade, FrameworkPropertyMetadataOptions.AffectsRender));
     public static readonly DependencyProperty TailXProperty = DependencyProperty.Register(
         nameof(TailX), typeof(double), typeof(PixelPanel),
-        new FrameworkPropertyMetadata(double.NaN, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender));
+        new FrameworkPropertyMetadata(double.NaN, FrameworkPropertyMetadataOptions.AffectsRender,
+            (d, e) => { if (double.IsNaN((double)e.OldValue) != double.IsNaN((double)e.NewValue)) ((PixelPanel)d).InvalidateMeasure(); }));
 
     public double Pixel { get => (double)GetValue(PixelProperty); set => SetValue(PixelProperty, value); }
     public Thickness Padding { get => (Thickness)GetValue(PaddingProperty); set => SetValue(PaddingProperty, value); }

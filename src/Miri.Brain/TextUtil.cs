@@ -73,6 +73,7 @@ internal static class TypoFixer
     private static readonly string[] Apps = { "youtube", "spotify", "sonora", "chrome", "edge", "brave", "notepad", "telegram", "zalo", "discord" };
     private static readonly string[] WeatherWords = { "weather", "forecast", "temperature", "umbrella", "raining" };
     private static readonly Dictionary<string, string> Short = new(StringComparer.OrdinalIgnoreCase) { ["ply"] = "play", ["opn"] = "open", ["pley"] = "play", ["paly"] = "play"};   // common slips that happen to be dictionary words
+    private static readonly HashSet<string> AppPrepositions = new(StringComparer.OrdinalIgnoreCase) { "on", "in", "trên", "bằng" };
 
     /// <summary>Returns the corrected text, or the same instance when nothing changed.</summary>
     public static string Fix(string text)
@@ -83,7 +84,7 @@ internal static class TypoFixer
         {
             string w = words[i], core = w.TrimEnd('.', '!', '?', ',');
             string? fix = i == 0 ? Closest(core, Verbs) ?? Closest(core, WeatherWords)
-                : i > 0 && Regex.IsMatch(words[i - 1], "^(on|in|trên|bằng)$", RegexOptions.IgnoreCase) ? Closest(core, Apps)
+                : i > 0 && AppPrepositions.Contains(words[i - 1]) ? Closest(core, Apps)
                 : Closest(core, WeatherWords);
             if (fix == null) continue;
             words[i] = fix + w[core.Length..];
@@ -98,9 +99,10 @@ internal static class TypoFixer
         if (vocab.Contains(lower)) return null;                                   // already right
         if (Short.TryGetValue(lower, out var s) && vocab.Contains(s)) return s;
         if (lower.Length < 4 || !lower.All(char.IsLetter)) return null;          // "pay", "the": too short to guess
-        if (!(vocab == Apps || SpellCheck.IsMisspelled(lower))) return null;   // real words ("waiting", "writing") are never typos; brand names aren't in the dictionary
         var hit = vocab.Where(v => Math.Abs(v.Length - lower.Length) <= 1 && Distance(lower, v) <= 1).ToList();   // 2 typos turns real words into commands ("waiting" -> "raining")
-        return hit.Count == 1 ? hit[0] : null;                                    // ambiguous: leave it
+        if (hit.Count != 1) return null;                                          // no match or ambiguous: leave it
+        if (vocab != Apps && !SpellCheck.IsMisspelled(lower)) return null;        // real words ("waiting", "writing") are never typos; brand names aren't in the dictionary
+        return hit[0];
     }
 
     /// <summary>Windows' own spell checker (Windows 8+), English. Null result = unknown, treated as "not a typo".</summary>
@@ -108,22 +110,35 @@ internal static class TypoFixer
     {
         private static readonly Lazy<ISpellChecker?> Checker = new(() =>
         {
+            ISpellCheckerFactory? f = null;
             try
             {
-                var f = (ISpellCheckerFactory)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("7AB36653-1796-484B-BDFA-E74F1DB7C1DC"))!)!;
+                f = (ISpellCheckerFactory)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("7AB36653-1796-484B-BDFA-E74F1DB7C1DC"))!)!;
                 return f.CreateSpellChecker("en-US");
             }
             catch (Exception) { return null; }   // no spell checker: only obvious fixes (short list, app names) happen
+            finally
+            {
+                if (f != null) Marshal.ReleaseComObject(f);
+            }
         });
 
         public static bool IsMisspelled(string word)
         {
+            IEnumSpellingError? errors = null;
+            object? error = null;
             try
             {
                 if (Checker.Value is not { } c) return false;
-                return c.Check(word).Next(out _) == 0;   // S_OK: an error was found
+                errors = c.Check(word);
+                return errors.Next(out error) == 0;   // S_OK: an error was found
             }
             catch (Exception) { return false; }
+            finally
+            {
+                if (error != null) Marshal.ReleaseComObject(error);
+                if (errors != null) Marshal.ReleaseComObject(errors);
+            }
         }
     }
 

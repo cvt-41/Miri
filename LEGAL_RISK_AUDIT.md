@@ -32,8 +32,8 @@ Miri is a local-only desktop app: no website, no trackers, no accounts, no payme
 - **What happens:** On a friend's PC, Miri switches windows or tabs unprompted. It's gated on 4+ s idle, so data loss is unlikely, but it's surprise behavior.
 - **Fix applied:** disclosed in `installer/README.txt` with how to turn it off. Consider defaulting it to off for installer builds (not changed: it alters behavior you asked for).
 
-### [LOW] L-05: Local action log stores typed text and window titles
-- **Where:** `src/Miri.Hands/ActionLog.cs:50`, written to `%LOCALAPPDATA%\Miri\actions.log`.
+### [LOW] L-05: Local action log stores typed text and window titles (fixed in Cycle 2)
+- **Where:** `src/Miri.Hands/ActionLog.cs` (`Describe` and `ActionBody`), written to `%LOCALAPPDATA%\Miri\actions.log`. Since Cycle 2 it records only the process name, the action kind and its parameters (keys, scroll amount, element id/type, app name), and OK/FAIL; typed text only as a character count, never titles, typed text or page content. Capped at 512 KB. Logs written by Miri 1.1.0 and earlier may still contain window titles and typed text; delete `actions.log` and `actions.log.1` in `%LOCALAPPDATA%\Miri` to remove them (disclosed in PRIVACY.md and the README).
 - **What happens:** Stays on the PC; password fields and secret-looking text are already blocked (`SafetyPolicy.cs:51,71`). Risk only if someone shares the log.
 - **Fix applied:** disclosed in the README.
 

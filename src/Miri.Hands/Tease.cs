@@ -44,7 +44,7 @@ public static class Tease
     {
         try
         {
-            var tray = FindWindow("Shell_TrayWnd", null);
+            var tray = NativeMethods.FindWindow("Shell_TrayWnd", null);
             if (tray == IntPtr.Zero) return Rectangle.Empty;
             string friendly = FriendlyName(w);
             bool Match(string n, string want) => want.Length > 0 &&
@@ -76,7 +76,7 @@ public static class Tease
     public static bool SwitchTo(IntPtr hwnd) => NativeMethods.ForceForeground(hwnd);
 
     public static bool AnyMouseButtonDown() =>
-        (GetAsyncKeyState(0x01) & 0x8000) != 0 || (GetAsyncKeyState(0x02) & 0x8000) != 0 || (GetAsyncKeyState(0x04) & 0x8000) != 0;
+        (NativeMethods.GetAsyncKeyState(0x01) & 0x8000) != 0 || (NativeMethods.GetAsyncKeyState(0x02) & 0x8000) != 0 || (NativeMethods.GetAsyncKeyState(0x04) & 0x8000) != 0;
 
     private static readonly HashSet<string> MusicApps = new(StringComparer.OrdinalIgnoreCase) { "spotify", "sonora", "music", "musicbee", "aimp", "foobar2000", "vlc", "wmplayer", "groove" };
 
@@ -215,23 +215,30 @@ public static class Tease
         public void Dispose() => _automation.Dispose();
     }
 
-    /// <summary>One line in actions.log.</summary>
-    public static void Log(string what) => ActionLog.Note(what);
+    /// <summary>One line in actions.log: OK, or FAIL when <paramref name="ok"/> is false. Process names only, no titles.</summary>
+    public static void Log(string what, bool ok = true) => ActionLog.Note(what, ok);
+
+    /// <summary>The foreground window handle; cheap (no process lookups), for "is it still the same window?" checks.</summary>
+    public static IntPtr ForegroundHwnd() => NativeMethods.Foreground();
 
     private static Window? Describe(IntPtr h, uint ownPid)
     {
-        if (!NativeMethods.IsAlive(h) || IsIconic(h) || !NativeMethods.IsAppWindow(h, requireTitle: true)) return null;
+        if (!NativeMethods.IsAlive(h) || NativeMethods.IsIconic(h) || !NativeMethods.IsAppWindow(h, requireTitle: true)) return null;
         uint pid = NativeMethods.ProcessIdOf(h);
         if (pid == 0 || pid == ownPid || NativeMethods.IsBlockedByElevation(h)) return null;
         var r = NativeMethods.WindowRect(h);
         if (r.Width < 100 || r.Height < 60) return null;
-        return new Window(h, NativeMethods.ProcessNameOf(pid), NativeMethods.TitleOf(h), r);
+        string process = NativeMethods.ProcessNameOf(pid);
+        return IsHouse(process) ? null : new Window(h, process, NativeMethods.TitleOf(h), r);
     }
+
+    /// <summary>Miri's own house app is nothing to switch to.</summary>
+    internal static bool IsHouse(string process) => process.Equals("Miri.Home", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsFullscreen(IntPtr hwnd, Rectangle r)
     {
-        var info = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
-        if (!GetMonitorInfo(MonitorFromWindow(hwnd, 2 /* NEAREST */), ref info)) return true;   // unknown: be safe
+        var info = new NativeMethods.MONITORINFO { cbSize = Marshal.SizeOf<NativeMethods.MONITORINFO>() };
+        if (!NativeMethods.GetMonitorInfo(NativeMethods.MonitorFromWindow(hwnd, 2 /* NEAREST */), ref info)) return true;   // unknown: be safe
         var m = info.rcMonitor;
         return r.Left <= m.Left && r.Top <= m.Top && r.Right >= m.Right && r.Bottom >= m.Bottom;
     }
@@ -247,16 +254,4 @@ public static class Tease
         catch (Exception) { }
         return w.Process;
     }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct RECT { public int Left, Top, Right, Bottom; }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct MONITORINFO { public int cbSize; public RECT rcMonitor, rcWork; public uint dwFlags; }
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindow(string cls, string? title);
-    [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr hWnd);
-    [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int vKey);
-    [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
-    [DllImport("user32.dll")] private static extern bool GetMonitorInfo(IntPtr hMonitor, ref MONITORINFO info);
 }

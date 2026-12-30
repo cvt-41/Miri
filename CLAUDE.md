@@ -1,6 +1,6 @@
 # Miri: notes for Claude
 
-Miri is a pixel-kitten desktop assistant: .NET 9 WPF (`net9.0-windows10.0.19041.0`), local AI through Ollama, UI Automation through FlaUI. Repo: `https://github.com/cvt-41/Miri` (branch `main`). Projects: `Miri.App` (WPF host, tray, bubble, teasing), `Miri.Pet` (sprite, physics, play mode), `Miri.Brain` (Ollama, intents, agent loop, weather), `Miri.Hands` (UIA actions, safety, teasing helpers), `Miri.Core` (contracts).
+Miri is a pixel-kitten desktop assistant: .NET 9 WPF (`net9.0-windows10.0.19041.0`), local AI through Ollama, UI Automation through FlaUI. Repo: `https://github.com/cvt-41/Miri` (branch `main`). Projects: `Miri.App` (WPF host, tray, bubble, teasing), `Miri.Pet` (sprite, physics, play mode), `Miri.Brain` (Ollama, intents, agent loop, weather), `Miri.Hands` (UIA actions, safety, teasing helpers), `Miri.Core` (contracts), `Miri.Home` (Miri's House, its own app in the same install folder).
 
 A knowledge graph of the code is in `graphify-out/` (gitignored) and as an Obsidian vault in `C:\Miri Vault\Miri\Graph` (start at `00 Core Features.md`).
 
@@ -17,7 +17,7 @@ A knowledge graph of the code is in `graphify-out/` (gitignored) and as an Obsid
 - Testing the installer from Claude's shell: wait with `$p.WaitForExit()`, never `Start-Process -Wait` (that also waits for Miri, which setup launches). Silent: `/VERYSILENT /SUPPRESSMSGBOXES /TASKS="desktopicon,startup"`; uninstall: `unins000.exe /VERYSILENT` (hands off to a temp copy and returns at once, so poll until the folder is gone).
 - Fast reinstall of the real app while testing (stops Miri, publishes over the installed copy, restarts):
   ```powershell
-  Get-Process Miri.App -EA SilentlyContinue | Stop-Process -Force; dotnet publish src\Miri.App -c Release -r win-x64 --self-contained -o "$env:LOCALAPPDATA\Programs\Miri"; Start-Process "$env:LOCALAPPDATA\Programs\Miri\Miri.App.exe"
+  Get-Process Miri.App, Miri.Home -EA SilentlyContinue | Stop-Process -Force; 'Miri.App', 'Miri.Home' | % { dotnet publish src\$_ -c Release -r win-x64 --self-contained -o "$env:LOCALAPPDATA\Programs\Miri" }; Start-Process "$env:LOCALAPPDATA\Programs\Miri\Miri.App.exe"
   ```
 - **Dev test menu (the user's laptop only, never committed):** `src/Miri.App/DevTools.local.cs` adds a `🧪 Test` tray menu to Debug builds (tease now, offer cheeks, sulk, every animation and mood). It's excluded through `.git/info/exclude` (`src/Miri.App/*.local.cs`) and plugs into empty `partial void` hooks (`App.AddLocalExtras`, `Mischief.SkipGates` / `ChooseMedia`), so the repo builds the same without it. Never move this code into tracked files. Run it from `src\Miri.App\bin\Debug\net9.0-windows10.0.19041.0\Miri.App.exe`.
 - Logs: `%LOCALAPPDATA%\Miri\miri-errors.log`, `startup.log`, `actions.log`, and `%LOCALAPPDATA%\Miri-crash.log`.

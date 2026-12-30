@@ -15,6 +15,9 @@ public static class SafetyPolicy
     private static readonly string[] BankingKeywords =
         { "bank", "ngân hàng", "vietcombank", "techcombank", "momo", "paypal", "wallet" };
 
+    private static readonly (string Original, string Folded)[] FoldedBankingKeywords =
+        BankingKeywords.Select(k => (k, Fold(k))).ToArray();
+
     // Dangerous verbs. Vietnamese entries are written with diacritics; their unaccented forms are derived.
     private static readonly string[] DangerousEnglish = { "send", "delete", "buy", "pay", "post", "submit", "confirm" };
     private static readonly string[] DangerousVietnamese = { "gửi", "xóa", "xoá", "mua", "thanh toán", "đăng", "xác nhận" };
@@ -24,6 +27,10 @@ public static class SafetyPolicy
         "telegram", "zalo", "messenger", "discord", "slack", "teams", "whatsapp", "signal", "skype",
         "viber", "line", "wechat", "facebook", "instagram", "outlook", "thunderbird", "mail",
     };
+
+    private static readonly Regex MessagingAppPattern = new(
+        @"(?<![a-z0-9])(?:" + string.Join("|", MessagingApps.Select(Regex.Escape)) + @")(?![a-z0-9])",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     private static readonly Regex AccentedPatterns = BuildRegex(
         DangerousVietnamese.Select(v => Regex.Escape(v.Normalize(NormalizationForm.FormC)))
@@ -131,9 +138,9 @@ public static class SafetyPolicy
     {
         if (string.IsNullOrWhiteSpace(text)) return null;
         var folded = Fold(text);
-        foreach (var k in BankingKeywords)
+        foreach (var (original, needle) in FoldedBankingKeywords)
         {
-            if (folded.Contains(Fold(k), StringComparison.Ordinal)) return k;
+            if (folded.Contains(needle, StringComparison.Ordinal)) return original;
         }
         return null;
     }
@@ -143,11 +150,7 @@ public static class SafetyPolicy
         foreach (var h in haystacks)
         {
             if (string.IsNullOrWhiteSpace(h)) continue;
-            var folded = Fold(h);
-            foreach (var app in MessagingApps)
-            {
-                if (Regex.IsMatch(folded, @"(?<![a-z0-9])" + Regex.Escape(app) + @"(?![a-z0-9])")) return true;
-            }
+            if (MessagingAppPattern.IsMatch(Fold(h))) return true;
         }
         return false;
     }

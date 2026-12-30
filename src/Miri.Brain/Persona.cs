@@ -32,9 +32,10 @@ internal static class Persona
     /// so Ollama can reuse its cached prompt prefix (persona + facts + history) from the previous turn.
     /// Per-turn parts (language rule, reference notes) go in <see cref="ChatTurnContext"/> right before the user message.
     /// </summary>
-    public static string ChatSystemPrompt(IReadOnlyList<string> facts)
+    /// <param name="other">Another character text in place of the usual one.</param>
+    public static string ChatSystemPrompt(IReadOnlyList<string> facts, string? other = null)
     {
-        var sb = new StringBuilder(Core);
+        var sb = new StringBuilder(other ?? Core);
         if (facts.Count > 0)
         {
             sb.Append("\n\nThings you remember about the user (use naturally, don't recite them):");

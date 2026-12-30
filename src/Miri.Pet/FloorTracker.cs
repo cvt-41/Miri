@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+﻿using System.Text;
 using System.Windows;
 using static Miri.Pet.NativeMethods;
 
@@ -27,62 +27,93 @@ internal sealed class FloorTracker
         "NotifyIconOverflowWindow", "TopLevelWindowForOverflowXamlIsland",
     };
 
+    private static readonly int RectSize = System.Runtime.InteropServices.Marshal.SizeOf<RECT>();
+
     private readonly uint _ownPid = (uint)Environment.ProcessId;
+
+    // UI-thread-only scratch state for Refresh/Consider/ClassName (never touched by the background ledge poll).
+    private readonly List<Rect> _above = new();
+    private readonly StringBuilder _classNameBuf = new(256);
+    private readonly EnumWindowsProc _enumCallback;
+    private Rect _passWork;
+    private double _passPetHeight;
+    private List<Floor>? _passFloors;
+
+    public FloorTracker() => _enumCallback = EnumWindow;
 
     public IReadOnlyList<Floor> Floors { get; private set; } = Array.Empty<Floor>();
 
     // ---- content ledge (one at a time): set when the kitten is dropped on something like a video player
-    private Miri.Core.ISurface? _ledge;
-    private long _ledgeKey;
-    private Rect? _ledgeRectDip;          // updated by the background poll
+    // Immutable and swapped whole: the background poll publishes bounds, only the UI thread sets or clears the ledge.
+    private sealed record LedgeSnapshot(Miri.Core.ISurface S, long Key, Rect? RectDip, int NullPolls = 0, int Polls = 0, int ContentMisses = 0);
+    private LedgeSnapshot? _ledge;
     private CancellationTokenSource? _ledgeCts;
 
-    public bool HasLedge => _ledge != null;
+    public bool HasLedge => Volatile.Read(ref _ledge) != null;
+    /// <summary>Key of the current ledge's floor, 0 without one.</summary>
+    public long LedgeKey => Volatile.Read(ref _ledge)?.Key ?? 0;
 
-    public void SetLedge(Miri.Core.ISurface surface)
+    /// <summary>UI thread only. <paramref name="first"/> = bounds already read off the UI thread, so she can land before the first poll.</summary>
+    public void SetLedge(Miri.Core.ISurface surface, System.Drawing.Rectangle? first)
     {
         ClearLedge();
-        _ledge = surface;
-        _ledgeKey = DateTime.UtcNow.Ticks;
-        PollLedgeOnce();
+        long key = DateTime.UtcNow.Ticks;
+        Volatile.Write(ref _ledge, new LedgeSnapshot(surface, key, ToLedgeRect(surface, first)));
         var cts = _ledgeCts = new CancellationTokenSource();
+        var token = cts.Token;
         _ = Task.Run(async () =>
         {
-            while (!cts.IsCancellationRequested)
+            while (!token.IsCancellationRequested)
             {
-                try { await Task.Delay(250, cts.Token).ConfigureAwait(false); } catch { break; }
-                PollLedgeOnce();
+                try { await Task.Delay(250, token).ConfigureAwait(false); } catch { break; }
+                PollLedgeOnce(surface, key);
             }
         });
     }
 
+    /// <summary>UI thread only.</summary>
     public void ClearLedge()
     {
-        _ledgeCts?.Cancel();
+        var cts = _ledgeCts;
         _ledgeCts = null;
-        _ledge = null;
-        _ledgeRectDip = null;
+        if (cts != null)
+        {
+            try { cts.Cancel(); } finally { cts.Dispose(); }
+        }
+        Volatile.Write(ref _ledge, null);
     }
 
-    /// <summary>Reads the surface's live bounds and checks it is not hidden behind another window (any thread).</summary>
-    private void PollLedgeOnce()
+    /// <summary>Reads the surface's live bounds (background thread). A ledge cleared or replaced meanwhile is left alone.</summary>
+    private void PollLedgeOnce(Miri.Core.ISurface s, long key)
     {
-        var s = _ledge;
-        if (s == null) return;
-        var b = s.CurrentBounds();
-        if (b is not { } r || !Visible(s.Hwnd, r))
-        {
-            _ledgeRectDip = null;
-            return;
-        }
+        var rect = ToLedgeRect(s, s.CurrentBounds());
+        var current = Volatile.Read(ref _ledge);
+        if (current?.Key != key) return;
+        int polls = current.Polls + 1;
+        bool? same = polls % 4 == 0 ? s.SameContent() : null;   // ~1 Hz
+        int misses = LedgeRules.NextContentMisses(same, current.ContentMisses);
+        bool gone = LedgeRules.ContentGone(misses);   // another tab or page under her: like a closed tab
+        if (gone) rect = null;
+        int nulls = rect == null ? current.NullPolls + 1 : 0;
+        bool alive = IsWindow(s.Hwnd) && IsWindowVisible(s.Hwnd) && !IsIconic(s.Hwnd);   // closed or minimized: drop at once
+        if (!gone && rect == null && LedgeRules.KeepStaleRect(alive, nulls)) rect = current.RectDip;
+        var next = current with { RectDip = rect, NullPolls = nulls, Polls = polls, ContentMisses = misses };
+        Interlocked.CompareExchange(ref _ledge, next, current);
+    }
+
+    /// <summary>The surface's bounds in DIPs, or null when it is gone or hidden behind another window.</summary>
+    private Rect? ToLedgeRect(Miri.Core.ISurface s, System.Drawing.Rectangle? bounds)
+    {
+        if (bounds is not { } r || !Visible(s, r)) return null;
         double k = ScreenMetrics.Scale;
-        _ledgeRectDip = new Rect(r.Left / k, r.Top / k, r.Width / k, r.Height / k);
+        return new Rect(r.Left / k, r.Top / k, r.Width / k, r.Height / k);
     }
 
     /// <summary>Sample points just above the ledge must mostly belong to the ledge's window (Miri's own windows are ignored).</summary>
-    private bool Visible(IntPtr owner, System.Drawing.Rectangle r)
+    private bool Visible(Miri.Core.ISurface s, System.Drawing.Rectangle r)
     {
-        int y = _ledge?.TopEdge == true ? r.Top + 6 : r.Bottom - 6, mine = 0, other = 0;
+        IntPtr owner = s.Hwnd;
+        int y = s.TopEdge ? r.Top + 6 : r.Bottom - 6, mine = 0, other = 0;
         foreach (double f in new[] { 0.15, 0.5, 0.85 })
         {
             int x = r.Left + (int)(r.Width * f);
@@ -103,25 +134,28 @@ internal sealed class FloorTracker
         var work = ScreenMetrics.WorkAreaDip();
         WorkArea = work;
         var floors = new List<Floor> { new(IntPtr.Zero, work.Bottom, work.Left, work.Right) };
-        var above = new List<Rect>();   // rects of windows higher in Z order
+        _above.Clear();
+        _passWork = work;
+        _passPetHeight = petHeight;
+        _passFloors = floors;
 
         try
         {
-            EnumWindows((h, _) =>
-            {
-                try { Consider(h, work, petHeight, floors, above); } catch { }
-                return true;
-            }, IntPtr.Zero);
+            EnumWindows(_enumCallback, IntPtr.Zero);
         }
         catch { /* keep at least the taskbar floor */ }
+        finally
+        {
+            _passFloors = null;
+        }
 
         // the content ledge goes first so it wins over a title bar at the same spot
-        if (_ledge != null && _ledgeRectDip is { } lr)
+        if (Volatile.Read(ref _ledge) is { RectDip: { } lr } ledge)
         {
             double l = Math.Max(lr.Left + 4, work.Left), rr = Math.Min(lr.Right - 4, work.Right);
-            double y = _ledge.TopEdge ? lr.Top : lr.Bottom;
-            if (rr - l >= 40 && y - petHeight >= work.Top - 1)
-                floors.Insert(0, new Floor(_ledge.Hwnd, Math.Round(y), l, rr, _ledgeKey));
+            double y = ledge.S.TopEdge ? lr.Top : lr.Bottom;
+            if (rr - l >= 40 && y - petHeight >= work.Top - 1 && LedgeRules.UsableLedgeY(y, work.Bottom))
+                floors.Insert(0, new Floor(ledge.S.Hwnd, y, l, rr, ledge.Key));   // y unrounded: an exact physical-pixel edge
         }
 
         Floors = floors;
@@ -134,7 +168,7 @@ internal sealed class FloorTracker
         GetWindowThreadProcessId(h, out var pid);
         if (pid == _ownPid) return;
 
-        if (DwmGetWindowAttribute(h, DWMWA_EXTENDED_FRAME_BOUNDS, out RECT r, System.Runtime.InteropServices.Marshal.SizeOf<RECT>()) != 0)
+        if (DwmGetWindowAttribute(h, DWMWA_EXTENDED_FRAME_BOUNDS, out RECT r, RectSize) != 0)
             GetWindowRect(h, out r);
         if (r.Right - r.Left <= 0 || r.Bottom - r.Top <= 0) return;
         var rect = new Rect(r.Left / ScreenMetrics.Scale, r.Top / ScreenMetrics.Scale,
@@ -152,7 +186,7 @@ internal sealed class FloorTracker
 
         if (isFloorCandidate)
         {
-            double y = Math.Round(rect.Top);
+            double y = rect.Top;   // not rounded in DIPs: at 125 % that would miss the physical edge by a pixel
             if (y - petHeight >= work.Top && y < work.Bottom - 8)
             {
                 var spans = new List<(double L, double R)> { (Math.Max(rect.Left + 6, work.Left), Math.Min(rect.Right - 6, work.Right)) };
@@ -183,6 +217,16 @@ internal sealed class FloorTracker
         return res;
     }
 
-    [Conditional("DEBUG")]
-    public void Dump() => Debug.WriteLine(string.Join("\n", Floors));
+    private bool EnumWindow(IntPtr h, IntPtr _)
+    {
+        try { Consider(h, _passWork, _passPetHeight, _passFloors!, _above); } catch { }
+        return true;
+    }
+
+    private string ClassName(IntPtr h)
+    {
+        _classNameBuf.Clear();
+        GetClassName(h, _classNameBuf, _classNameBuf.Capacity);
+        return _classNameBuf.ToString();
+    }
 }

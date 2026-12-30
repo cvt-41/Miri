@@ -19,6 +19,7 @@ public sealed class PetView : Image
         ApplySize();
         controller.FrameChanged += () => Source = controller.CurrentFrame.Bitmap;
         controller.SizeChanged += ApplySize;
+        controller.ClipChanged += ApplyClip;
     }
 
     public PetController Controller { get; }
@@ -27,7 +28,12 @@ public sealed class PetView : Image
     {
         Width = Controller.Size;
         Height = Controller.Size;
+        ApplyClip();
     }
+
+    /// <summary>In a bed or box, what is behind its front rim isn't drawn.</summary>
+    private void ApplyClip() => Clip = Controller.VisibleHeight >= Controller.Size ? null
+        : new RectangleGeometry(new Rect(0, 0, Controller.Size, Controller.VisibleHeight));
 
     protected override HitTestResult? HitTestCore(PointHitTestParameters p) =>
         Controller.HitTest(p.HitPoint) ? new PointHitTestResult(this, p.HitPoint) : null;

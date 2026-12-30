@@ -15,4 +15,9 @@
     <PackageReference Include="Microsoft.Data.Sqlite" Version="9.0.23" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Miri.Tests" />
+    <InternalsVisibleTo Include="Miri.App" />
+  </ItemGroup>
+
 </Project>

@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <TargetFramework>net9.0-windows10.0.19041.0</TargetFramework>
+    <StartupObject>Miri.Home.Program</StartupObject>
+    <ApplicationIcon>..\Miri.App\miri.ico</ApplicationIcon>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationManifest>..\Miri.App\app.manifest</ApplicationManifest>
+    <!-- same reasons as in Miri.App.csproj -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+    <CETCompat>false</CETCompat>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Miri.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Miri.Core\Miri.Core.csproj" />
+    <ProjectReference Include="..\Miri.Pet\Miri.Pet.csproj" />
+    <Compile Include="..\Miri.App\PixelPanel.cs" Link="PixelPanel.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- the Tết skin has the same file names, in its own folder -->
+    <Content Include="..\..\docs\house\sprites\*.png" LinkBase="assets\house" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\docs\house\tet\sprites\*.png" LinkBase="assets\house\tet" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Windows' own NLS text services, not ICU (see Miri.App.csproj) -->
+    <RuntimeHostConfigurationOption Include="System.Globalization.UseNls" Value="true" />
+  </ItemGroup>
+</Project>

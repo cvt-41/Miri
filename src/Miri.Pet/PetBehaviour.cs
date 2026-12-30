@@ -39,11 +39,28 @@ public sealed class PetBehaviour
     private double _actUntil, _thenFor;
     private double _lastFedAt = double.NegativeInfinity;
 
+    private Visit? _visit;                // furniture she is going to or using
+    private bool _atSpot;                 // ... and she is there
+    private PetAnimation? _spotThen;      // second pose, not shown yet
+    private Rect _work;                   // from the last tick
+    private bool _hopDown;                // this jump only gets her down to the ground beside something
+    private int _entering;                // coming in from beside the screen: +1 to the right, -1 to the left
+
     /// <summary>Fed again within this many seconds she's still full.</summary>
     public const double FullForSeconds = 120;
 
     /// <summary>Raised from <see cref="Tick"/> once the reach pose for the last <see cref="ReachFor"/> is showing.</summary>
     public event Action? ReachedTarget;
+
+    /// <summary>She is at the spot of the last <see cref="Visit"/> (its id).</summary>
+    public event Action<string>? Arrived;
+    /// <summary>She left a spot she had arrived at, for whatever reason.</summary>
+    public event Action<string>? Left;
+
+    /// <summary>Id of the spot she is going to or using.</summary>
+    public string? Visiting => _visit?.Id;
+    /// <summary>Hide everything of her below this line: she is behind the front rim of a bed or box.</summary>
+    public double? ClipY { get; private set; }
 
     public double X { get; set; }
     public double FeetY { get; set; }
@@ -78,6 +95,7 @@ public sealed class PetBehaviour
     public void WalkTo(Point target)
     {
         if (State is PetState.Dragged) return;
+        CancelVisit();
         if (State == PetState.Sleeping) State = PetState.Sitting;
         PointLeft = target.X < CenterX;
         _reach = PetAnimation.Point;
@@ -96,6 +114,7 @@ public sealed class PetBehaviour
     public void ReachFor(Rect target, Rect work)
     {
         if (State is PetState.Dragged || target.IsEmpty) return;
+        CancelVisit();
         _reachPending = true;
         if (State is PetState.Falling or PetState.Jumping) { _pending = target; return; }   // finish this flight first
         if (State == PetState.Sleeping) State = PetState.Sitting;
@@ -140,6 +159,7 @@ public sealed class PetBehaviour
     public void JumpLeftOf(Rect target, Rect work)
     {
         if (State is PetState.Dragged || target.IsEmpty) return;
+        CancelVisit();
         if (State == PetState.Sleeping) State = PetState.Sitting;
         _reachPending = true;
         JumpOnto(target, work, target.X + target.Width / 2 - 0.85 * Size, false);
@@ -160,8 +180,14 @@ public sealed class PetBehaviour
         double x1 = Math.Clamp(x, work.Left, Math.Max(work.Left, work.Right - s));
         double land = target.Top;
         _perch = new Floor(IntPtr.Zero, land, Math.Min(target.Left, x1 + s * 0.35), Math.Max(target.Right, x1 + s * 0.65), --_perchKey);
-        double apex = Math.Min(FeetY, land) - Math.Max(40, 0.25 * Math.Abs(x1 - X));
-        apex = Math.Min(Math.Max(apex, work.Top + s), Math.Min(FeetY, land) - 8);   // keep her on screen at the top of the arc
+        Launch(x1, land, work, left);
+        _reach = PetAnimation.ReachDown;
+    }
+
+    private void Launch(double x1, double land, Rect work, bool left, double height = 40)
+    {
+        double apex = Math.Min(FeetY, land) - Math.Max(height, 0.25 * Math.Abs(x1 - X));
+        apex = Math.Min(Math.Max(apex, work.Top + Size), Math.Min(FeetY, land) - 8);   // keep her on screen at the top of the arc
         _vy = -Math.Sqrt(2 * Gravity * (FeetY - apex));
         double flight = -_vy / Gravity + Math.Sqrt(2 * (land - apex) / Gravity);
         _vx = (x1 - X) / flight;
@@ -170,8 +196,166 @@ public sealed class PetBehaviour
         _launchAt = _clock + 0.15;   // crouch first
         PointLeft = left;
         _facing = left ? -1 : 1;
-        _reach = PetAnimation.ReachDown;
+        _hopDown = false;
         State = PetState.Jumping;
+    }
+
+    // ------------------------------------------------------------------ furniture
+
+    /// <summary>
+    /// Go to a piece of furniture and use it: walk there when it's at her height, else walk beside it and jump.
+    /// Any drag, <see cref="ReachFor"/>, <see cref="WalkTo"/> or <see cref="JumpLeftOf"/> cancels it.
+    /// </summary>
+    /// <returns>False when she can't go now: in your hand, in the air, or on her way to tap something.</returns>
+    public bool Visit(Visit v, Rect work)
+    {
+        if (State is PetState.Dragged or PetState.Falling or PetState.Jumping || (_reachPending && State == PetState.WalkingTo)) return false;
+        _reachPending = false;
+        _actUntil = _clock;
+        _thenFor = 0;
+        if (_atSpot)
+        {
+            Leave(work);
+            _visit = v;       // Fall() goes on from the ground
+            return true;
+        }
+        _visit = v;
+        Approach(work);
+        return true;
+    }
+
+    /// <summary>Dropped on the furniture from your hand: she stays there.</summary>
+    public void SettleAt(Visit v)
+    {
+        if (State != PetState.Dragged) return;
+        _visit = v;
+        Settle(v);
+    }
+
+    /// <summary>There at once, without a way to it.</summary>
+    public void Appear(Visit v)
+    {
+        _visit = v;
+        Settle(v);
+    }
+
+    /// <summary>Walks in from beside the screen.</summary>
+    public void WalkIn(Rect work, bool fromRight)
+    {
+        _entering = fromRight ? -1 : 1;
+        X = fromRight ? work.Right : work.Left - Size;
+        FeetY = work.Bottom;
+        State = PetState.Walking;
+    }
+
+    /// <summary>Done with the furniture; <paramref name="gone"/> = it isn't there any more, so she just drops.</summary>
+    public void EndVisit(bool gone = false)
+    {
+        if (_atSpot && !gone) Leave(_work);
+        else CancelVisit();
+    }
+
+    /// <summary>The furniture was moved: she rides along, or changes her way.</summary>
+    public void CarryVisit(double dx, double dy)
+    {
+        if (_visit is not { } old) return;
+        var v = _visit = old with { X = old.X + dx, FeetY = old.FeetY + dy, ClipY = old.ClipY + dy };
+        if (_atSpot)
+        {
+            X = v.X;
+            FeetY = v.FeetY;
+            ClipY = v.ClipY;
+            _floor = _perch = PerchAt(v);
+        }
+        else if (State == PetState.WalkingTo) Approach(_work);
+        else if (State == PetState.Jumping && !_hopDown) (_landX, _landY) = (v.X, v.FeetY);
+    }
+
+    private Floor PerchAt(Visit v) => new(IntPtr.Zero, v.FeetY, v.X, v.X + Size, --_perchKey);
+
+    /// <summary>Low enough to step onto (a rug), and nothing to climb into.</summary>
+    private bool CanStepOnto(Visit v) => v.ClipY == null && Math.Abs(v.FeetY - FeetY) <= Size / 12;
+
+    private void Approach(Rect work)
+    {
+        var v = _visit!;
+        var f = _floor ?? new Floor(IntPtr.Zero, FeetY, work.Left, work.Right);
+        double min = Math.Max(f.Left - Size * 0.35, work.Left), max = Math.Max(min, Math.Min(f.Right - Size * 0.65, work.Right - Size));
+        double x = CanStepOnto(v) && v.X >= min - 1 && v.X <= max + 1 ? v.X
+            : Math.Abs(v.X - X) <= Size * 1.2 ? X                 // close enough to jump from here
+            : v.X + (X < v.X ? -Size : Size);
+        _targetX = Math.Clamp(x, min, max);
+        State = PetState.WalkingTo;
+    }
+
+    /// <summary>The walk is over: step on, jump, or first get down from a window that ends too far away.</summary>
+    private void EnterSpot(Visit v, Rect work)
+    {
+        if (CanStepOnto(v) && Math.Abs(v.X - X) < 1.5) Settle(v);
+        else if (Math.Abs(v.X - X) > Size * 1.6 && FeetY < work.Bottom - 2) HopDown(v.X > X ? 1 : -1, work);
+        else Launch(v.X, v.FeetY, work, v.X < X, OverRim(v.FeetY, v.ClipY));
+    }
+
+    /// <summary>High enough that her paws clear the rim well before she lands behind it.</summary>
+    private double OverRim(double feetY, double? clipY) => clipY is { } c ? Math.Max(40, feetY - c + Size / 2) : 40;
+
+    private void Settle(Visit v, double delay = 0)
+    {
+        X = v.X;
+        FeetY = v.FeetY;
+        ClipY = v.ClipY;
+        _floor = _perch = PerchAt(v);
+        _vy = 0;
+        State = PetState.Pointing;
+        _reach = v.Anim;
+        _spotThen = v.Then;
+        PointLeft = false;       // the spots are drawn for her facing right
+        _facing = 1;
+        _pointUntil = _clock + delay + v.Seconds;
+        _atSpot = true;
+        Arrived?.Invoke(v.Id);
+    }
+
+    /// <summary>Her time is up: hop out over the rim, or drop down.</summary>
+    private void Leave(Rect work)
+    {
+        string id = _visit!.Id;
+        _visit = null;
+        _atSpot = false;
+        _nextWanderAt = _clock + 6;
+        if (ClipY != null) HopDown(CenterX < work.Left + work.Width / 2 ? 1 : -1, work);
+        else Drop();
+        Left?.Invoke(id);
+    }
+
+    /// <summary>Jump down to the ground, just beside whatever she is on or in.</summary>
+    private void HopDown(int direction, Rect work)
+    {
+        double x = Math.Clamp(X + direction * Size * 1.25, work.Left, Math.Max(work.Left, work.Right - Size));
+        Launch(x, work.Bottom, work, direction < 0, OverRim(FeetY, ClipY));
+        _hopDown = true;
+    }
+
+    private void Drop()
+    {
+        _perch = null;
+        _floor = null;
+        _vy = 0;
+        ClipY = null;
+        _hopDown = false;
+        State = PetState.Falling;
+    }
+
+    /// <summary>Something more important: forget the furniture, whatever stage she is at.</summary>
+    private void CancelVisit()
+    {
+        if (_visit == null && !_hopDown) return;
+        string? left = _atSpot ? _visit!.Id : null;
+        _visit = null;
+        _atSpot = false;
+        if (State == PetState.WalkingTo) State = PetState.Sitting;
+        else Drop();
+        if (left != null) Left?.Invoke(left);
     }
 
     private void WalkReach(double x, bool left, PetAnimation reach)
@@ -185,6 +369,8 @@ public sealed class PetBehaviour
 
     public void BeginDrag()
     {
+        CancelVisit();
+        _entering = 0;
         State = PetState.Dragged;
         _floor = null;
         _perch = null;
@@ -207,6 +393,7 @@ public sealed class PetBehaviour
             State = PetState.Sitting;
             _wakeGrumpUntil = _clock + 1.2;
         }
+        if (_atSpot && _reach == PetAnimation.Sleep) _reach = PetAnimation.Sit;   // woken in her bed
         _nextWanderAt = _clock + 8;
     }
 
@@ -214,7 +401,7 @@ public sealed class PetBehaviour
     public void Play(PetAnimation anim, double seconds, PetAnimation? then = null, double thenSeconds = 0)
     {
         if (State == PetState.Sleeping) State = PetState.Sitting;
-        if (State == PetState.Pointing && Mood != PetMood.Pointing) _pointUntil = _clock;   // end a finished reach pose
+        if (State == PetState.Pointing && Mood != PetMood.Pointing && !_atSpot) _pointUntil = _clock;   // end a finished reach pose
         _wakeGrumpUntil = 0;
         if (_act != anim || _clock >= _actUntil) _act = anim;
         _actUntil = _clock + seconds;
@@ -262,30 +449,53 @@ public sealed class PetBehaviour
                                                          uint idleMs, Point cursor)
     {
         _clock += dt;
+        _work = work;
+        double physicsDt = Math.Min(dt, 0.1);   // a slow tick keeps the clock, but never moves her in one long step
 
         if (State == PetState.Dragged)
             return (Riding ? PetAnimation.Happy : PetAnimation.Confused, false);
+
+        if (_entering != 0)
+        {
+            _facing = _entering;
+            X += _entering * HurrySpeed * physicsDt;
+            FeetY = work.Bottom;
+            if (_entering > 0 ? X < work.Left + Size : X > work.Right - 2 * Size) return (PetAnimation.Walk, _facing < 0);
+            _entering = 0;
+            State = PetState.Falling;   // onto the floor right there, and on to where a visit wants to go
+        }
 
         if (State == PetState.Jumping)
         {
             if (_clock < _launchAt) return (PetAnimation.Crouch, PointLeft);
             _floor = null;
             // exact constant-gravity step, so the apex and landing match the plan at any frame rate
-            double vy = _vy + Gravity * dt, next = FeetY + _vy * dt + 0.5 * Gravity * dt * dt;
+            double vy = _vy + Gravity * physicsDt, next = FeetY + _vy * physicsDt + 0.5 * Gravity * physicsDt * physicsDt;
             if (vy <= 0 || next < _landY)
             {
-                X += _vx * dt;
+                X += _vx * physicsDt;
                 FeetY = next;
                 _vy = vy;
+                if (vy >= 0) ClipY = _hopDown ? null : _visit?.ClipY;   // over the top: behind the rim now, or out in front of it
                 return (vy < 0 ? PetAnimation.Jump : PetAnimation.Fall, _vx < 0);
             }
             X = _landX;
             FeetY = _landY;
             _vy = 0;
+            if (_hopDown)
+            {
+                Drop();   // onto the real floor there
+                return Fall(physicsDt, floors, work);
+            }
+            _squashUntil = _clock + 0.12;
+            if (_visit is { } there)
+            {
+                Settle(there, 0.12);
+                return (PetAnimation.Crouch, false);
+            }
             _floor = _perch;
             State = PetState.Pointing;
             _pointUntil = _clock + 0.12 + 6;
-            _squashUntil = _clock + 0.12;
             return (PetAnimation.Crouch, PointLeft);
         }
 
@@ -296,7 +506,7 @@ public sealed class PetBehaviour
             FollowFloor(floors);
 
         if (State == PetState.Falling)
-            return Fall(dt, floors, work);
+            return Fall(physicsDt, floors, work);
 
         if (_clock < _squashUntil) return (PetAnimation.Crouch, _facing < 0);
         if (_pending is { } p)
@@ -323,16 +533,45 @@ public sealed class PetBehaviour
             return (PetAnimation.Sleep, false);
         }
 
+        // ---- on her way to furniture, but you need her: stop here
+        if (_visit != null && State == PetState.WalkingTo && (HoldStill || Paused || Mood != PetMood.Idle || _clock < _actUntil))
+            CancelVisit();
+
         // ---- walking to a point target (brain pointing)
         if (State == PetState.WalkingTo)
         {
             double speed = Math.Abs(_targetX - X) > 400 ? RunSpeed : HurrySpeed;
-            if (MoveTowards(_targetX, speed, dt))
+            if (MoveTowards(_targetX, speed, physicsDt))
             {
+                if (_visit is { } spot)
+                {
+                    EnterSpot(spot, work);
+                    return State == PetState.Pointing ? (_reach, false) : (PetAnimation.Crouch, PointLeft);
+                }
                 State = PetState.Pointing;
                 _pointUntil = _clock + 6;
             }
             return (PetAnimation.Walk, _facing < 0);
+        }
+        if (State == PetState.Pointing && _visit is { } at)
+        {
+            NextMoment();
+            bool moment = _clock < _actUntil;
+            if (_clock > _pointUntil)
+            {
+                if (_spotThen is { } next)
+                {
+                    _spotThen = null;
+                    _reach = next;
+                    _pointUntil = _clock + at.ThenSeconds;
+                }
+                else if (!moment && Mood == PetMood.Idle && !HoldStill && !Paused)
+                {
+                    Leave(work);
+                    return State == PetState.Falling ? Fall(physicsDt, floors, work) : (PetAnimation.Crouch, PointLeft);
+                }
+            }
+            return moment ? (_act, false) : Mood != PetMood.Idle ? MoodPose() : (_reach, false);
         }
         if (State == PetState.Pointing)
         {
@@ -345,7 +584,7 @@ public sealed class PetBehaviour
                     _floor = null;
                     _vy = 0;
                     State = PetState.Falling;
-                    return Fall(dt, floors, work);
+                    return Fall(physicsDt, floors, work);
                 }
                 State = PetState.Sitting;
                 _nextWanderAt = _clock + 6;
@@ -354,12 +593,7 @@ public sealed class PetBehaviour
         }
 
         // ---- a short kitten moment (petted, eating, smug) beats moods and wandering
-        if (_clock >= _actUntil && _thenFor > 0)
-        {
-            _act = _then;
-            _actUntil = _clock + _thenFor;
-            _thenFor = 0;
-        }
+        NextMoment();
         if (_clock < _actUntil && State is PetState.Sitting or PetState.Walking)
         {
             State = PetState.Sitting;
@@ -370,15 +604,7 @@ public sealed class PetBehaviour
         if (Mood != PetMood.Idle)
         {
             if (State == PetState.Walking) State = PetState.Sitting;
-            return (Mood switch
-            {
-                PetMood.Thinking => PetAnimation.Think,
-                PetMood.Talking => PetAnimation.Talk,
-                PetMood.Happy => PetAnimation.Happy,
-                PetMood.Confused => PetAnimation.Confused,
-                PetMood.Pointing => PetAnimation.Point,
-                _ => PetAnimation.Sit,
-            }, Mood == PetMood.Pointing && PointLeft);
+            return MoodPose();
         }
 
         if (_clock < _wakeGrumpUntil)
@@ -396,7 +622,7 @@ public sealed class PetBehaviour
         if (State == PetState.Walking)
         {
             if (Paused || HoldStill) State = PetState.Sitting;
-            else if (MoveTowards(_targetX, WanderSpeed, dt))
+            else if (MoveTowards(_targetX, WanderSpeed, physicsDt))
             {
                 State = PetState.Sitting;
                 _nextWanderAt = _clock + 5 + _rng.NextDouble() * 12;
@@ -414,6 +640,24 @@ public sealed class PetBehaviour
         if (_clock < _perkUntil) return (PetAnimation.Think, false);
         return (PetAnimation.Sit, false);
     }
+
+    private void NextMoment()
+    {
+        if (_clock < _actUntil || _thenFor <= 0) return;
+        _act = _then;
+        _actUntil = _clock + _thenFor;
+        _thenFor = 0;
+    }
+
+    private (PetAnimation, bool) MoodPose() => (Mood switch
+    {
+        PetMood.Thinking => PetAnimation.Think,
+        PetMood.Talking => PetAnimation.Talk,
+        PetMood.Happy => PetAnimation.Happy,
+        PetMood.Confused => PetAnimation.Confused,
+        PetMood.Pointing => PetAnimation.Point,
+        _ => PetAnimation.Sit,
+    }, Mood == PetMood.Pointing && PointLeft);
 
     private void StartWander(Rect work)
     {
@@ -529,7 +773,8 @@ public sealed class PetBehaviour
             _vy = 0;
             if (State == PetState.Falling)
             {
-                if (_targetX != 0 && _pointUntil == 0 && Mood == PetMood.Pointing) State = PetState.WalkingTo;
+                if (_visit != null) Approach(work);
+                else if (_targetX != 0 && _pointUntil == 0 && Mood == PetMood.Pointing) State = PetState.WalkingTo;
                 else State = PetState.Sitting;
             }
             _nextWanderAt = _clock + 3 + _rng.NextDouble() * 5;

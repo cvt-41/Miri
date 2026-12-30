@@ -17,6 +17,8 @@ public interface IMiriEvents               // implemented by Miri.App; Brain cal
 public interface IMiriBrain
 {
     Task HandleAsync(string userText, CancellationToken ct);  // routes + answers/acts, streaming via IMiriEvents
+    /// <summary>Only talk, with <paramref name="persona"/> as the character text, from the same model.</summary>
+    Task HandleAsync(string userText, string persona, CancellationToken ct) => HandleAsync(userText, ct);
     Task<IReadOnlyList<string>> AvailableModelsAsync();
     string ActiveModel { get; set; }
 }

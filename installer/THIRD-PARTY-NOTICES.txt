@@ -9,6 +9,8 @@ SQLitePCLRaw (batteries_v2, core, provider)      - Apache License 2.0, Copyright
 SQLite (e_sqlite3.dll)                           - Public domain  https://www.sqlite.org/copyright.html
 FlaUI.Core, FlaUI.UIA3                           - MIT License, Copyright (c) Roman Baeriswyl
   https://github.com/FlaUI/FlaUI/blob/master/LICENSE.txt
+Charm font (Charm-Bold.ttf)                      - SIL Open Font License 1.1, Copyright 2018 The Charm Project Authors (https://github.com/cadsondemak/charm)
+  https://openfontlicense.org
 
 Not included, downloaded by you on request: Ollama (MIT, https://ollama.com) and the AI models
 qwen3.5:4b (Qwen license, Alibaba Cloud) and gemma4:e4b (Gemma Terms of Use, Google).

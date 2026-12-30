@@ -1,0 +1,1458 @@
+{
+ "format": "Rows are ASCII, '.' = transparent, other chars via legend (#AARRGGBB). Hat chars F (petal) and C (flower centre) come from variants. Anchors are the stamp's top-left (x,y) in the RIGHT-facing 32x32 frame; null = hidden; one entry per frame. Draw order: frame, scarf, hat, bundle. Mirror afterwards.",
+ "legend": {
+  "o": "#FF5A5E6B",
+  "w": "#FFF4F4F2",
+  "s": "#FFC9CDD6",
+  "n": "#FFE8A9A6",
+  "e": "#FF7ED957",
+  "g": "#FF2F7A3B",
+  "h": "#FFFFFFFF",
+  "p": "#FF1E1E1E",
+  "r": "#FFFF6F91",
+  "y": "#FFFFD84A",
+  "j": "#FF8A5530",
+  "k": "#FFC8854A",
+  "R": "#FFD7263D",
+  "D": "#FFA31621",
+  "G": "#FFF2B632",
+  "O": "#FFC9702E",
+  "L": "#FF5FA652",
+  "K": "#FF3B7A3F",
+  "T": "#FFF0DFA8",
+  "P": "#FFFFB8CB",
+  "Q": "#FFE8799A",
+  "U": "#FFEADBC0"
+ },
+ "variants": {
+  "mai": {
+   "F": "#FFFFD84A",
+   "C": "#FFC9702E"
+  },
+  "dao": {
+   "F": "#FFFFB8CB",
+   "C": "#FFF2B632"
+  }
+ },
+ "stamps": {
+  "HatFront": [
+   ".ooooooooo.",
+   "oRRRRRRRRRo",
+   "oDDDDDDDDDo",
+   "oRRRRFRRRRo",
+   "oDDDFCFDDDo",
+   ".oRRRFRRRo.",
+   "..ooooooo.."
+  ],
+  "HatTiltUp": [
+   ".......ooo.",
+   "...ooooRRRo",
+   ".ooRRRRDDDo",
+   "oRRDDDDRRRo",
+   "oDDRRFRDDDo",
+   "oRRDFCFRRo.",
+   "oDDRRFRoo..",
+   ".oRoooo....",
+   "..........."
+  ],
+  "HatTiltDown": [
+   ".oo........",
+   "oRRoooo....",
+   "oDDRRRRooo.",
+   "oRRDDDDRRRo",
+   "oDDRRFRDDDo",
+   ".oRDFCFRRRo",
+   "..oRRFRDDDo",
+   "...ooooRRo.",
+   ".......oo.."
+  ],
+  "ScarfFront": [
+   "oRRRRRRRRRRRRo",
+   "oRRRRRRRRRRRDo",
+   ".oDRRDDDDDDDo.",
+   "..oRRDo.......",
+   "..oRDo........",
+   "...oo........."
+  ],
+  "Collar": [
+   "oRRRRRRRRRRRRo",
+   ".oDDDDDDDDDDo."
+  ],
+  "ScarfSide": [
+   ".oo.oo...........",
+   "oRRoRRRRRRRRRRRRo",
+   "oRRRRRRRRRRRRRRDo",
+   ".oDDoooDDDDDDDoo.",
+   "..oo............."
+  ],
+  "ScarfSleep": [
+   "oRRRRRRRRRRRRRoo.",
+   ".oDDDDDDDDDDDRRRo",
+   "............oDDo."
+  ]
+ },
+ "outfit": {
+  "hat": {
+   "Sit": {
+    "stamps": [
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront"
+    ],
+    "anchors": [
+     [9,2],
+     [9,2],
+     [9,2],
+     [9,2],
+     [9,2],
+     [9,2],
+     [9,2],
+     [9,2]
+    ]
+   },
+   "Walk": {
+    "stamps": [
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront"
+    ],
+    "anchors": [
+     [16,7],
+     [16,7],
+     [16,6],
+     [16,6],
+     [16,7],
+     [16,7],
+     [16,6],
+     [16,6]
+    ]
+   },
+   "Sleep": {
+    "stamps": [
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront"
+    ],
+    "anchors": [
+     [6,14],
+     [6,14],
+     [6,14],
+     [6,14],
+     [6,14],
+     [6,14]
+    ]
+   },
+   "Think": {
+    "stamps": [
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront"
+    ],
+    "anchors": [
+     [9,2],
+     [9,2],
+     [9,2],
+     [9,2],
+     [9,2],
+     [9,2]
+    ]
+   },
+   "Talk": {
+    "stamps": [
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront"
+    ],
+    "anchors": [
+     [9,2],
+     [9,2],
+     [9,3],
+     [9,2],
+     [9,2],
+     [9,3]
+    ]
+   },
+   "Happy": {
+    "stamps": [
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront"
+    ],
+    "anchors": [
+     [9,2],
+     [9,2],
+     [9,1],
+     [9,0],
+     [9,1],
+     [9,2]
+    ]
+   },
+   "Confused": {
+    "stamps": [
+     "HatFront",
+     "HatTiltUp",
+     "HatTiltUp",
+     "HatTiltUp",
+     "HatTiltUp",
+     "HatTiltUp"
+    ],
+    "anchors": [
+     [9,2],
+     [9,1],
+     [9,1],
+     [9,1],
+     [9,1],
+     [9,1]
+    ]
+   },
+   "Point": {
+    "stamps": [
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront"
+    ],
+    "anchors": [
+     [9,2],
+     [9,2],
+     [9,2],
+     [9,2]
+    ]
+   },
+   "Crouch": {
+    "stamps": [
+     "HatFront",
+     "HatFront",
+     "HatFront"
+    ],
+    "anchors": [
+     [16,9],
+     [16,10],
+     [16,11]
+    ]
+   },
+   "Jump": {
+    "stamps": [
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront"
+    ],
+    "anchors": [
+     [16,2],
+     [16,2],
+     [16,2],
+     [16,2]
+    ]
+   },
+   "Fall": {
+    "stamps": [
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront"
+    ],
+    "anchors": [
+     [16,4],
+     [16,4],
+     [16,4],
+     [16,4]
+    ]
+   },
+   "ReachUp": {
+    "stamps": [
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront"
+    ],
+    "anchors": [
+     [9,0],
+     [9,0],
+     [9,0],
+     [9,0]
+    ]
+   },
+   "ReachDown": {
+    "stamps": [
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront"
+    ],
+    "anchors": [
+     [9,2],
+     [9,2],
+     [9,2],
+     [9,2]
+    ]
+   },
+   "Purr": {
+    "stamps": [
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront"
+    ],
+    "anchors": [
+     [9,2],
+     [9,3],
+     [9,2],
+     [9,3],
+     [9,2],
+     [9,3]
+    ]
+   },
+   "Eat": {
+    "stamps": [
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront"
+    ],
+    "anchors": [
+     [9,3],
+     [9,4],
+     [9,6],
+     [9,9],
+     [9,11],
+     [9,12],
+     [9,11],
+     [9,12],
+     [9,11],
+     [9,12],
+     [9,12],
+     [9,11],
+     [9,10],
+     [9,7],
+     [9,5],
+     [9,4],
+     [9,3],
+     [9,4],
+     [9,3],
+     [9,4],
+     [9,6],
+     [9,9],
+     [9,11],
+     [9,12],
+     [9,11],
+     [9,12],
+     [9,11],
+     [9,12],
+     [9,12],
+     [9,11],
+     [9,12],
+     [9,10],
+     [9,7],
+     [9,5],
+     [9,4],
+     [9,3],
+     [9,4],
+     [9,3],
+     [9,4],
+     [9,6],
+     [9,9],
+     [9,11],
+     [9,12],
+     [9,11],
+     [9,12],
+     [9,11],
+     [9,12],
+     [9,10],
+     [9,7],
+     [9,5],
+     [9,4],
+     [9,3],
+     [9,3],
+     [9,3],
+     [9,2]
+    ]
+   },
+   "Smug": {
+    "stamps": [
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront"
+    ],
+    "anchors": [
+     [9,2],
+     [9,2],
+     [9,2],
+     [9,2],
+     [9,2],
+     [9,2]
+    ]
+   },
+   "Sad": {
+    "stamps": [
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront"
+    ],
+    "anchors": [
+     [9,2],
+     [9,2],
+     [9,2],
+     [9,2],
+     [9,2],
+     [9,2]
+    ]
+   },
+   "Hug": {
+    "stamps": [
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront"
+    ],
+    "anchors": [
+     [9,2],
+     [9,2],
+     [9,2],
+     [9,2]
+    ]
+   },
+   "Nudge": {
+    "stamps": [
+     "HatTiltDown",
+     "HatTiltDown",
+     "HatTiltDown",
+     "HatTiltDown"
+    ],
+    "anchors": [
+     [9,1],
+     [9,1],
+     [10,1],
+     [10,1]
+    ]
+   },
+   "Tug": {
+    "stamps": [
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront"
+    ],
+    "anchors": [
+     [8,2],
+     [7,2],
+     [6,2],
+     [7,2]
+    ]
+   },
+   "PullDot": {
+    "stamps": [
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront"
+    ],
+    "anchors": [
+     [8,2],
+     [7,2],
+     [6,2],
+     [7,2]
+    ]
+   },
+   "Climb": {
+    "stamps": [
+     null,
+     null,
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront"
+    ],
+    "anchors": [
+     null,
+     null,
+     [9,20],
+     [9,16],
+     [9,12],
+     [9,8],
+     [9,5],
+     [9,2]
+    ]
+   },
+   "Pinch": {
+    "stamps": [
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront"
+    ],
+    "anchors": [
+     [9,2],
+     [9,2],
+     [9,2],
+     [9,2]
+    ]
+   },
+   "Sulk": {
+    "stamps": [
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront"
+    ],
+    "anchors": [
+     [9,2],
+     [9,2],
+     [9,2],
+     [9,2],
+     [9,2],
+     [9,2]
+    ]
+   },
+   "LookAway": {
+    "stamps": [
+     "HatFront",
+     "HatFront",
+     "HatFront",
+     "HatFront"
+    ],
+    "anchors": [
+     [9,2],
+     [9,2],
+     [9,2],
+     [9,2]
+    ]
+   }
+  },
+  "scarf": {
+   "Sit": {
+    "stamps": [
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront"
+    ],
+    "anchors": [
+     [7,17],
+     [7,17],
+     [7,17],
+     [7,17],
+     [7,17],
+     [7,17],
+     [7,17],
+     [7,17]
+    ]
+   },
+   "Walk": {
+    "stamps": [
+     "ScarfSide",
+     "ScarfSide",
+     "ScarfSide",
+     "ScarfSide",
+     "ScarfSide",
+     "ScarfSide",
+     "ScarfSide",
+     "ScarfSide"
+    ],
+    "anchors": [
+     [8,21],
+     [8,21],
+     [8,20],
+     [8,20],
+     [8,21],
+     [8,21],
+     [8,20],
+     [8,20]
+    ]
+   },
+   "Sleep": {
+    "stamps": [
+     "ScarfSleep",
+     "ScarfSleep",
+     "ScarfSleep",
+     "ScarfSleep",
+     "ScarfSleep",
+     "ScarfSleep"
+    ],
+    "anchors": [
+     [3,28],
+     [3,28],
+     [3,28],
+     [3,28],
+     [3,28],
+     [3,28]
+    ]
+   },
+   "Think": {
+    "stamps": [
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront"
+    ],
+    "anchors": [
+     [7,17],
+     [7,17],
+     [7,17],
+     [7,17],
+     [7,17],
+     [7,17]
+    ]
+   },
+   "Talk": {
+    "stamps": [
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront"
+    ],
+    "anchors": [
+     [7,17],
+     [7,17],
+     [7,18],
+     [7,17],
+     [7,17],
+     [7,18]
+    ]
+   },
+   "Happy": {
+    "stamps": [
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront"
+    ],
+    "anchors": [
+     [7,17],
+     [7,17],
+     [7,16],
+     [7,15],
+     [7,16],
+     [7,17]
+    ]
+   },
+   "Confused": {
+    "stamps": [
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront"
+    ],
+    "anchors": [
+     [7,17],
+     [7,17],
+     [7,17],
+     [7,17],
+     [7,17],
+     [7,17]
+    ]
+   },
+   "Point": {
+    "stamps": [
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront"
+    ],
+    "anchors": [
+     [7,17],
+     [7,17],
+     [7,17],
+     [7,17]
+    ]
+   },
+   "Crouch": {
+    "stamps": [
+     "ScarfSide",
+     "ScarfSide",
+     "ScarfSide"
+    ],
+    "anchors": [
+     [8,23],
+     [8,24],
+     [8,25]
+    ]
+   },
+   "Jump": {
+    "stamps": [
+     "ScarfSide",
+     "ScarfSide",
+     "ScarfSide",
+     "ScarfSide"
+    ],
+    "anchors": [
+     [8,16],
+     [8,16],
+     [8,16],
+     [8,16]
+    ]
+   },
+   "Fall": {
+    "stamps": [
+     "ScarfSide",
+     "ScarfSide",
+     "ScarfSide",
+     "ScarfSide"
+    ],
+    "anchors": [
+     [8,18],
+     [8,18],
+     [8,18],
+     [8,18]
+    ]
+   },
+   "ReachUp": {
+    "stamps": [
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront"
+    ],
+    "anchors": [
+     [7,15],
+     [7,15],
+     [7,15],
+     [7,15]
+    ]
+   },
+   "ReachDown": {
+    "stamps": [
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront"
+    ],
+    "anchors": [
+     [7,17],
+     [7,17],
+     [7,17],
+     [7,17]
+    ]
+   },
+   "Purr": {
+    "stamps": [
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront"
+    ],
+    "anchors": [
+     [7,17],
+     [7,18],
+     [7,17],
+     [7,18],
+     [7,17],
+     [7,18]
+    ]
+   },
+   "Eat": {
+    "stamps": [
+     "ScarfFront",
+     "ScarfFront",
+     "Collar",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     "Collar",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "Collar",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     "Collar",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "Collar",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     "Collar",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront"
+    ],
+    "anchors": [
+     [7,18],
+     [7,19],
+     [7,20],
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     [7,19],
+     [7,19],
+     [7,18],
+     [7,19],
+     [7,18],
+     [7,19],
+     [7,20],
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     [7,19],
+     [7,19],
+     [7,18],
+     [7,19],
+     [7,18],
+     [7,19],
+     [7,20],
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     [7,19],
+     [7,19],
+     [7,18],
+     [7,18],
+     [7,18],
+     [7,17]
+    ]
+   },
+   "Smug": {
+    "stamps": [
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront"
+    ],
+    "anchors": [
+     [7,17],
+     [7,17],
+     [7,17],
+     [7,17],
+     [7,17],
+     [7,17]
+    ]
+   },
+   "Sad": {
+    "stamps": [
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront"
+    ],
+    "anchors": [
+     [7,18],
+     [7,18],
+     [7,18],
+     [7,18],
+     [7,18],
+     [7,18]
+    ]
+   },
+   "Hug": {
+    "stamps": [
+     "Collar",
+     "Collar",
+     "Collar",
+     "Collar"
+    ],
+    "anchors": [
+     [7,16],
+     [7,16],
+     [7,16],
+     [7,16]
+    ]
+   },
+   "Nudge": {
+    "stamps": [
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront"
+    ],
+    "anchors": [
+     [7,17],
+     [7,17],
+     [7,17],
+     [7,17]
+    ]
+   },
+   "Tug": {
+    "stamps": [
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront"
+    ],
+    "anchors": [
+     [6,17],
+     [5,17],
+     [4,17],
+     [5,17]
+    ]
+   },
+   "PullDot": {
+    "stamps": [
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront"
+    ],
+    "anchors": [
+     [6,17],
+     [5,17],
+     [4,17],
+     [5,17]
+    ]
+   },
+   "Climb": {
+    "stamps": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     "Collar",
+     "Collar",
+     "ScarfFront"
+    ],
+    "anchors": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     [7,22],
+     [7,19],
+     [7,17]
+    ]
+   },
+   "Pinch": {
+    "stamps": [
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront"
+    ],
+    "anchors": [
+     [7,17],
+     [7,17],
+     [7,17],
+     [7,17]
+    ]
+   },
+   "Sulk": {
+    "stamps": [
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront"
+    ],
+    "anchors": [
+     [7,17],
+     [7,17],
+     [7,17],
+     [7,17],
+     [7,17],
+     [7,17]
+    ]
+   },
+   "LookAway": {
+    "stamps": [
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront",
+     "ScarfFront"
+    ],
+    "anchors": [
+     [7,17],
+     [7,17],
+     [7,17],
+     [7,17]
+    ]
+   }
+  }
+ },
+ "props": {
+  "Envelope": {
+   "frames": [
+    [
+     "ooooooooooooo",
+     "oRRRRRRRRRRRo",
+     "oDDRRRRRRRDDo",
+     "oRRDDRRRDDRRo",
+     "oRRRRDDDRRRRo",
+     "oGGGGGGGGGGGo",
+     "oRRRRyyyRRRRo",
+     "oRRyyyyyyyRRo",
+     "oRRyyyOyyyRRo",
+     "oRRRyOOOyRRRo",
+     "oRRRyyOyyRRRo",
+     "oRRyyyRyyyRRo",
+     "oRRRyRRRyRRRo",
+     "oRRRRRRRRRRRo",
+     "oGGGGGGGGGGGo",
+     "ooooooooooooo"
+    ]
+   ]
+  },
+  "Carp": {
+   "frames": [
+    [
+     ".......oooo.....",
+     "oo....oDDDDo....",
+     "oGoooooRRRRooo..",
+     "oGGoRRGRRGRRRRo.",
+     ".oGRRGRRGRRwpRRo",
+     ".oGRRRGRRGRwwRRo",
+     "oGGoGGRGGRGGRRo.",
+     "oGooooGGGGGGoo..",
+     "oo...oGGoooo....",
+     "......oo........"
+    ],
+    [
+     ".......oooo.....",
+     "......oDDDDo....",
+     ".oo.oooRRRRooo..",
+     "oGGoRRGRRGRRRRo.",
+     "oGGRRGRRGRRwpRRo",
+     ".oGRRRGRRGRwwRRo",
+     ".oGoGGRGGRGGRRo.",
+     "..o.ooGGGGGGoo..",
+     "......oGGooo....",
+     ".......oo......."
+    ]
+   ],
+   "durationsMs": [200,200],
+   "loop": true,
+   "faces": "right"
+  },
+  "Firework": {
+   "frames": [
+    [
+     ".......................",
+     ".......................",
+     ".......................",
+     ".......................",
+     ".......................",
+     ".......................",
+     ".......................",
+     ".......................",
+     ".......................",
+     "...........G...........",
+     "..........GyG..........",
+     ".........GyhyG.........",
+     "..........GyG..........",
+     "...........G...........",
+     ".......................",
+     ".......................",
+     ".......................",
+     ".......................",
+     ".......................",
+     ".......................",
+     ".......................",
+     ".......................",
+     "......................."
+    ],
+    [
+     ".......................",
+     ".......................",
+     ".......................",
+     ".......................",
+     ".......................",
+     "...........R...........",
+     ".........R.G.R.........",
+     ".......R...G...R.......",
+     "........G..y..G........",
+     "......R..y.y.y..R......",
+     "...........h...........",
+     ".....RGGyyhhhyyGGR.....",
+     "...........h...........",
+     "......R..y.y.y..R......",
+     "........G..y..G........",
+     ".......R...G...R.......",
+     ".........R.G.R.........",
+     "...........R...........",
+     ".......................",
+     ".......................",
+     ".......................",
+     ".......................",
+     "......................."
+    ],
+    [
+     ".......................",
+     "...........y...........",
+     "...........R...........",
+     ".......y...R...y.......",
+     "....R...y.....y...R....",
+     ".....R.....G.....R.....",
+     "......G....G....G......",
+     "...y...G.P...P.G...y...",
+     "....y......y......y....",
+     ".......P.y...y.P.......",
+     ".......................",
+     ".yRR.GG.y.....y.GG.RRy.",
+     ".......................",
+     ".......P.y...y.P.......",
+     "....y......y......y....",
+     "...y...G.P...P.G...y...",
+     "......G....G....G......",
+     ".....R.....G.....R.....",
+     "....R...y.....y...R....",
+     ".......y...R...y.......",
+     "...........R...........",
+     "...........y...........",
+     "......................."
+    ],
+    [
+     "...........R...........",
+     ".......y.......y.......",
+     "........P.....P........",
+     "...R.......G.......R...",
+     ".......................",
+     ".....G...........G.....",
+     ".......................",
+     ".y...................y.",
+     "..P.................P..",
+     ".......................",
+     ".......................",
+     "R..G...............G..R",
+     ".......................",
+     ".......................",
+     "..P.................P..",
+     ".y...................y.",
+     ".......................",
+     ".....G...........G.....",
+     ".......................",
+     "...R.......G.......R...",
+     "........P.....P........",
+     ".......y.......y.......",
+     "...........R..........."
+    ]
+   ],
+   "durationsMs": [
+    80,
+    100,
+    160,
+    200
+   ],
+   "loop": false
+  }
+ },
+ "stickers": {
+  "BanhChung": [
+   "................................",
+   "................................",
+   "................................",
+   "................................",
+   "....oooooooooooooooooooooooo....",
+   "...oLLLLLTLLLLLLLLLLLLTLLLLLo...",
+   "...oLLLLLTLLLLLLLLLLLLTLLLLLo...",
+   "...oLLLLLTLLLLLLLLLLLLTLLLLLo...",
+   "...oLLLLLTLLLLLLLLLLLLTLLLLLo...",
+   "...oLLLLLTLLLLLLLLLLLLTLLLLLo...",
+   "...oTTTTTTTTTTTTTTTTTTTTTTTTo...",
+   "...oKKKKKTKKKKKKKKKKKKTKKKKKo...",
+   "...oLLLLLTLLoooooooLLLTLLLLLo...",
+   "...oLLLLLTLLoRRRRRoLLLTLLLLLo...",
+   "...oLLLLLTLLoRyRyRoLLLTLLLLLo...",
+   "...oLLLLLTLLoRRORRoLLLTLLLLLo...",
+   "...oLLLLLTLLoRyRyRoLLLTLLLLLo...",
+   "...oLLLLLTLLoRRRRRoLLLTLLLLLo...",
+   "...oLLLLLTLLoooooooLLLTLLLLLo...",
+   "...oLLLLLTLLLLLLLLLLLLTLLLLLo...",
+   "...oTTTTTTTTTTTTTTTTTTTTTTTTo...",
+   "...oKKKKKTKKKKKKKKKKKKTKKKKKo...",
+   "...oLLLLLTLLLLLLLLLLLLTLLLLLo...",
+   "...oLLLLLTLLLLLLLLLLLLTLLLLLo...",
+   "...oLLLLLTLLLLLLLLLLLLTLLLLLo...",
+   "...oKKKKKTKKKKKKKKKKKKTKKKKKo...",
+   "...oKKKKKTKKKKKKKKKKKKTKKKKKo...",
+   "....oooooooooooooooooooooooo....",
+   "................................",
+   "................................",
+   "................................",
+   "................................"
+  ],
+  "MaiBranch": [
+   "................................",
+   "................................",
+   ".....................ooo........",
+   "...................ooyyyoo......",
+   "......ooo.........oyyyyyyyo.....",
+   "....ooyyyoo.......oyyyOyyyo.....",
+   "...oyyyyyyyo......oyyOOOyyo.....",
+   "...oyyyOyyyo.......oyyOyyo......",
+   "...oyyOOOyyo......oyyyyyyyo.....",
+   "....oyyOyyo.......oyyyoyyyo.....",
+   "...oyyyyyyyo.......oooooooo.....",
+   "...oyyyoyyyo....ooo.oojjoo......",
+   "....ooooooo...ooyyyoojooo.......",
+   ".......oojo..oyyyyyyyoyyo.......",
+   "......ooojoo.oyyyOyyyoyyo.......",
+   ".....oLLoojo.oyyOOOyyooo........",
+   ".....oKo.ojoo.oyyOyyojoo........",
+   "......o..oojooyyyyyyyojoooo.....",
+   "..........ojooyyyoyyyoooyyyoo...",
+   ".........ooojoooooooooyyyyyyyo..",
+   "........oyyojjjoo....oyyyOyyyo..",
+   "........oyyojjoo.....oyyOOOyyo..",
+   ".........oojjoo.......oyyOyyo...",
+   "........oojjoo.......oyyyyyyyo..",
+   ".......oojjooooo.....oyyyoyyyo..",
+   "......oojjoooLLo......ooo.ooo...",
+   ".....oojjoo.oKo.................",
+   "....oojjoo...o..................",
+   "...oojjoo.......................",
+   "...ojjoo........................",
+   "...oooo.........................",
+   "................................"
+  ],
+  "DaoBranch": [
+   "................................",
+   "....ooo.........................",
+   "..ooPPPoo............ooo........",
+   ".oPPPPPPPo.........ooPPPoo......",
+   ".oPPPQPPPo........oPPPPPPPo.....",
+   ".oPPQQQPPo........oPPPQPPPo.....",
+   "..oPPQPPo.........oPPQQQPPo.....",
+   ".oPPPPPPPo.........oPPQPPo......",
+   ".oPPPoPPPo........oPPPPPPPo.....",
+   "..oooooooPo.......oPPPoPPPo.....",
+   ".....oooPPo..ooo...ooojooo......",
+   "......oooo.ooPPPoo..ooooo.......",
+   ".......ojooPPPPPPPo.ooLLo.......",
+   ".......oojoPPPQPPPo.ooKo........",
+   "....ooo.oooPPQQQPPo.ojo.........",
+   "..ooPPPoooooPPQPPo..ojo.........",
+   ".oPPPPPPPooPPPPPPPooojo.........",
+   ".oPPPQPPPooPPPoPPPoojoo.........",
+   ".oPPQQQPPojooooooooojo..........",
+   "..oPPQPPooooo..oojjjjo...oo.....",
+   ".oPPPPPPPo......ooojjooooPPo....",
+   ".oPPPoPPPo........oojjjooPPo....",
+   "..ooo.ooo.........oooojjooo.....",
+   ".................oPPooojjo......",
+   ".................oPPo.ojjoo.....",
+   "..................oo..oojjoo....",
+   ".......................oojjoo...",
+   "........................oojjo...",
+   ".........................ojjoo..",
+   ".........................oojjo..",
+   "..........................oooo..",
+   "................................"
+  ],
+  "Goat": [
+   "................................",
+   ".....ooo................ooo.....",
+   "....oUUUo..............oUUUo....",
+   "....oUkUUo............oUUkUo....",
+   "....okoUkUo..........oUkUoko....",
+   "....oo.oUUUooooooooooUUUo.oo....",
+   ".......oUkowwwwwwwwwwokUo.......",
+   "........oowwwwwwwwwwwwoo........",
+   "...ooo..owwwwwwwwwwwwwwo..ooo...",
+   "..owwwooowwwwwwwwwwwwwwooowwwo..",
+   "..oswnnwwwwwwwwwwwwwwwwwwnnwso..",
+   "...osnnwwwppwwwwwwwwppwwwnnso...",
+   "....osswwwphwwwwwwwwhpwwwsso....",
+   ".....ooowwppwwwwwwwwppwwooo.....",
+   ".......owwwwwUUUUUUwwwwwo.......",
+   ".......ownnwUUUUUUUUwnnwo.......",
+   "........owwUUUnnnnUUUwwo........",
+   "........owwUUUUooUUUUwwo........",
+   ".........owUUooUUooUUwo.........",
+   "..........owwswwwwswwo..........",
+   "........oRRRRswwwwsRRRRo........",
+   "........oRRRRRswwsRRRRRo........",
+   "........oDDDDDDssDDDDDDo........",
+   ".......owwwwwwwwwwwwwwwwo.......",
+   "......owwwwwwwwwwwwwwwwwwo......",
+   "......owwwwwwwwwwwwwwwwwwo......",
+   "......owwswwwwwwwwwwwwswwo......",
+   "......owwwswwwwwwwwwwswwwo......",
+   "......owwwswwwwwwwwwwswwwo......",
+   "......owwwswwoooooowwswwwo......",
+   "......okkkkokowwwwokokkkko......",
+   ".......oooooooooooooooooo......."
+  ],
+  "MiriEnvelope": [
+   "................................",
+   "................................",
+   "..........ooooooooo.............",
+   "......o..oRRRRRRRRRo.o....y.....",
+   "......oo.oDDDDDDDDDooo...yhy....",
+   "......onooRRRRyRRRRono....y.....",
+   "......onnoDDDyOyDDDono..........",
+   "......onnnoRRRyRRRonno..........",
+   ".....owwwwwooooooowwwso.........",
+   ".....owwwwwwwwwwwwwwwso.........",
+   ".....owwwoowwwwwwoowwso.........",
+   ".....owwowwowwwwowwowso.........",
+   ".....owwwwwwwwwwwwwwwso.........",
+   "...ssownnwwwwnnwwwwnnsoss.......",
+   ".....owwwwwowoowowwwwso.........",
+   "....sowwwwwwowwowwwwwsos........",
+   "......ooRRRRRRRRRRRRoo..........",
+   ".......ooDDDDDDDDDDoo...........",
+   "........owwwwwwwwwso............",
+   "........owooooooooso............",
+   "........owoRRRRRRoso............",
+   ".......owwoDDRRDDowso.....oo....",
+   ".......owwoGGGGGGowso....owwo...",
+   "......owoooRRRRRRoooso...owwso..",
+   "......oowwwoRyyRowwwoo...owwso..",
+   ".....owowwsoRyyRowwsoso..owwso..",
+   ".....owwoooRRRRRRooowso..owwso..",
+   ".....owwwsoooooooowwwso..owwso..",
+   ".....owwwswwowwwswwwwso..owwso..",
+   ".....owwwswwowwwswwwwsoooowwwso.",
+   ".....owwwswsowswswwwwswwwwwwso..",
+   "......ooooooooooooooooooooooo..."
+  ]
+ }
+}

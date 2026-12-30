@@ -10,4 +10,16 @@
     <ProjectReference Include="..\Miri.Core\Miri.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\assets\season\tet-art.json" LogicalName="tet-art.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Miri.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="..\..\assets\fonts\Charm-Bold.ttf" Link="assets\fonts\Charm-Bold.ttf" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

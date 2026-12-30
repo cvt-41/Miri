@@ -76,7 +76,14 @@ public sealed class ModelSetupWindow : Window
 
         Content = new PixelPanel { Pixel = 3, Padding = new Thickness(12, 10, 12, 10), Child = stack };
         MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) try { DragMove(); } catch (InvalidOperationException) { } };
-        Closed += (_, _) => _cts?.Cancel();
+        Closed += (_, _) =>
+        {
+            var cts = _cts;
+            _cts = null;
+            if (cts == null) return;
+            try { cts.Cancel(); } catch (ObjectDisposedException) { }
+            finally { cts.Dispose(); }
+        };
     }
 
     private async Task SwitchAsync()
@@ -85,10 +92,11 @@ public sealed class ModelSetupWindow : Window
         _go.IsEnabled = false;
         foreach (var c in _choices) c.IsEnabled = false;
         _keep.Content = "Cancel";
-        _cts = new CancellationTokenSource();
+        _cts?.Dispose();
+        var cts = _cts = new CancellationTokenSource();
         try
         {
-            await ModelAdvisor.SwitchAsync(_settings, pair, new Progress<string>(s => _status.Text = s), _cts.Token);
+            await ModelAdvisor.SwitchAsync(_settings, pair, new Progress<string>(s => _status.Text = s), cts.Token);
             if (_brain() is { } b) b.ActiveModel = pair.Chat;
             _status.Text = $"All set! I now think with {pair.Chat} and see with {pair.Vision}. Remember: I need both, one to answer and one to see.";
             _keep.Content = "Close";

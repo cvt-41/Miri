@@ -1,6 +1,7 @@
 ﻿using System.IO;
 using System.Windows;
 using System.Windows.Threading;
+using Miri.Brain;
 using Miri.Core;
 using Miri.Pet;
 using WpfPoint = System.Windows.Point;
@@ -19,17 +20,24 @@ internal sealed class AppShell : IMiriEvents, IApprovalGate
     private readonly PetController _pet;
     private readonly BubbleWindow _bubble;
     private readonly HighlightWindow _highlight;
+    private readonly FileShelf _shelf;
+    private readonly Seasons? _seasons;
     private readonly DispatcherTimer _idleMoodTimer;
     private IMiriBrain? _brain;
     private CancellationTokenSource? _cts;
     private bool _busy;
 
-    public AppShell(MiriSettings settings, PetController pet, BubbleWindow bubble, HighlightWindow highlight)
+    public AppShell(MiriSettings settings, PetController pet, PetWindow petWindow, BubbleWindow bubble, HighlightWindow highlight, FileShelf shelf, Seasons? seasons = null)
     {
         _ui = Dispatcher.CurrentDispatcher;
         _settings = settings;
-        _pet = pet;
+        _pet = _over = _talker = pet;
         _bubble = bubble;
+        _shelf = shelf;
+        _seasons = seasons;
+        _shelf.Changed += OnShelfChanged;
+        _pet.Holding = _shelf.Items.Count > 0;
+        petWindow.FilesDropped += OnFilesDropped;
         _pet.ClickThroughChanged += on =>   // the bubble can sit on the click target too
         {
             if (on) Win32.AddExStyle(_bubble.Handle, Win32.WS_EX_TRANSPARENT); else Win32.RemoveExStyle(_bubble.Handle, Win32.WS_EX_TRANSPARENT);
@@ -37,69 +45,225 @@ internal sealed class AppShell : IMiriEvents, IApprovalGate
         _highlight = highlight;
 
         _bubble.Submitted += OnSubmitted;
-        _bubble.BubbleVisibilityChanged += visible => _pet.HoldStill = visible;
-        _pet.PositionChanged += () => _bubble.Reposition(_pet.Bounds);
-        _pet.Clicked += ToggleChat;
+        _bubble.BubbleVisibilityChanged += visible =>
+        {
+            _over.HoldStill = visible;
+            if (!visible)
+            {
+                _ownWords.Stop();
+                _over = _pet;
+            }
+            if (visible) _seasons?.OnBubbleOpened(_busy, _bubble.ApprovalPending);
+        };
+        _pet.PositionChanged += () => Follow(_pet);
+        _pet.Clicked += () => ToggleChat(_pet);
         _pet.Says += (text, fresh) =>
         {
             if (fresh && !_busy) _bubble.ClearReply();   // never wipe a running exchange   // each pinch starts a clean bubble, so the lines don't pile up
-            ShowNote(text);
+            if (!_busy && (fresh || !BubbleOpen)) Say(text);   // closes again by itself
+            else ShowNote(text);
         };
 
+        _ownWords.Tick += (_, _) =>
+        {
+            if (_bubble.IsMouseOver && !_busy) return;   // still reading: look again
+            _ownWords.Stop();
+            if (!_busy && !_bubble.ApprovalPending && !_bubble.IsActive) _bubble.HideBubble();
+        };
         _idleMoodTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
         _idleMoodTimer.Tick += (_, _) =>
         {
             _idleMoodTimer.Stop();
-            if (!_busy) _pet.SetMood(PetMood.Idle);
+            if (!_busy) _talker.SetMood(PetMood.Idle);
         };
+    }
+
+    /// <summary>Hears what she's told first, when it matters.</summary>
+    public Extras? Extras { get; set; }
+    /// <summary>Handles a command before chat or Extras sees it; true = handled.</summary>
+    public Func<string, bool>? GuestCommand { get; set; }
+
+    private PetController _over;      // whose head the bubble is over
+    private PetController _talker;    // who answers, or did last
+    private PetController? _asker;    // who has a pending approval / yes-no card
+    private int _askGen;
+    private Guest? _guest;
+
+    /// <summary>Another receiver for messages, or null.</summary>
+    public Guest? Guest
+    {
+        get => _guest;
+        set
+        {
+            if (_guest?.Pet is { } gone)
+            {
+                if (_asker == gone) _asker = null;
+                if (_over == gone) _bubble.HideBubble();
+                if (_talker == gone) _talker = _pet;
+            }
+            _guest = value;
+            if (value?.Pet is not { } pet) return;
+            pet.PositionChanged += () => Follow(pet);
+            pet.Clicked += () => ToggleChat(pet);
+        }
+    }
+
+    private void Follow(PetController pet)
+    {
+        if (_over == pet) _bubble.Reposition(pet.Bounds);
+    }
+
+    private void Show(PetController pet, bool focusInput)
+    {
+        if (_over != pet && _bubble.IsVisible)
+        {
+            _over.HoldStill = false;
+            pet.HoldStill = true;
+        }
+        _over = pet;
+        _bubble.SetSpeaker(_guest is { } g && g.Pet == pet ? g.Who.Name : "Miri");
+        _bubble.ShowAbove(pet.Bounds, focusInput);
+    }
+
+    public void CloseBubble()
+    {
+        if (!_bubble.ApprovalPending) _bubble.HideBubble();
+    }
+
+    /// <summary>Closes the bubble if there is only a line of their own in it.</summary>
+    public void EndSaying()
+    {
+        if (!_ownWords.IsEnabled || _busy || _bubble.IsActive || _bubble.ApprovalPending) return;
+        _ownWords.Stop();
+        CloseBubble();
     }
 
     public IMiriBrain? Brain => _brain;
     public bool IsBusy => _busy;
     /// <summary>The chat bubble (or an approval in it) is showing.</summary>
     public bool BubbleOpen => _bubble.IsVisible || _bubble.ApprovalPending;
+    /// <summary>The user is using the bubble (busy, pending card, or visible and active / not only own words).</summary>
+    public bool BubbleInUse => _busy || _bubble.ApprovalPending || (_bubble.IsVisible && (_bubble.IsActive || !_ownWords.IsEnabled));
 
     public void AttachBrain(IMiriBrain brain) => _brain = brain;
 
     public void ReportStartupError(string what, Exception ex)
     {
         Log($"{what}: {ex}");
-        _bubble.ShowAbove(_pet.Bounds, focusInput: false);
+        Show(_pet, focusInput: false);
         _bubble.AppendNote($"{what}: {ex.Message}");
         _pet.SetMood(PetMood.Confused);
         _idleMoodTimer.Start();
     }
 
-    /// <summary>Shows an informational note in the bubble without stealing focus.</summary>
-    public void ShowNote(string text)
+    /// <summary>In the language of the chat.</summary>
+    public string In(ExtrasText text) => string.Join("\n", _settings.TetEnglish ? text.En : text.Vi);
+
+    /// <summary>A line of her own, in a bubble that closes again unless you're using it.</summary>
+    public void Say(string text, PetController? who = null)
     {
-        _bubble.ShowAbove(_pet.Bounds, focusInput: false);
+        if (_ownWords.IsEnabled || !_bubble.IsVisible)   // starts empty: no older lines, no old name
+        {
+            _bubble.ClearReply();
+            _bubble.Begin(GuestLead(who ?? _pet));
+        }
+        ShowNote(text, who);
+        _ownWords.Stop();
+        _ownWords.Interval = TimeSpan.FromSeconds(10);
+        _ownWords.Start();
+    }
+
+    private readonly DispatcherTimer _ownWords = new();
+
+    /// <summary>Shows an informational note in the bubble without stealing focus.</summary>
+    public void ShowNote(string text, PetController? who = null)
+    {
+        Show(who ?? _pet, focusInput: false);
         _bubble.AppendNote(text);
     }
 
     // ------------------------------------------------------------------ chat
 
-    public void OpenChat() => _bubble.ShowAbove(_pet.Bounds, focusInput: true);
+    public void OpenChat() => OpenChat(_pet);
 
-    private void ToggleChat()
+    private void OpenChat(PetController pet)
     {
-        if (_bubble.IsVisible && !_bubble.ApprovalPending) _bubble.HideBubble();
-        else OpenChat();
+        _ownWords.Stop();
+        _bubble.Begin(GuestLead(pet));
+        Show(pet, focusInput: true);
+    }
+
+    /// <summary>The name that the next message begins with.</summary>
+    private string GuestLead(PetController pet) => _guest is { } g && g.Pet == pet ? g.Who.Name + ", " : "";
+
+    private void ToggleChat(PetController pet)
+    {
+        if (_bubble.ApprovalPending) Show(_asker ?? _pet, focusInput: true);
+        else if (_bubble.IsVisible && _over == pet) _bubble.HideBubble();
+        else OpenChat(pet);
+    }
+
+    private void OnShelfChanged()
+    {
+        if (_ui.CheckAccess()) _pet.Holding = _shelf.Items.Count > 0;
+        else _ui.BeginInvoke(() => _pet.Holding = _shelf.Items.Count > 0);
+    }
+
+    private void OnFilesDropped(string[] paths)
+    {
+        var r = _shelf.Add(paths);
+        Log($"File holder: +{r.Added} (dup {r.Duplicates}, over {r.OverLimit})");
+        if (r.OverLimit > 0)
+        {
+            _pet.Play(PetAnimation.Sad, 1.5);
+            ShowNote($"My paws are full: I can hold {FileShelf.Max} files.");
+        }
+        else if (r.Added > 0)
+        {
+            _pet.Play(PetAnimation.Happy, 1.2);
+        }
     }
 
     private async void OnSubmitted(string text)
     {
+        _ownWords.Stop();
+        if (ScrollText.TryCommand(text, out var wish))
+        {
+            _seasons?.OpenScroll(wish);
+            return;
+        }
         if (_busy)
         {
             _bubble.SetStatus($"Still busy... ({_settings.StopHotkey} stops me)");
             return;
         }
+        var guest = _guest is { } g && g.IsMeant(text) ? g : null;
+        string said = guest?.Without(text) ?? text;
+        _seasons?.NoteChatLanguage(said);
         _bubble.BeginExchange(text);
+        var talker = guest?.Pet ?? _pet;
+        if (_over != talker) Show(talker, focusInput: true);
+        _bubble.Begin(GuestLead(talker));
+        if (guest != null && GuestCommand?.Invoke(said) == true) return;
+        if (Extras is { Listening: true } extras && !_pet.Sulking)
+        {
+            _busy = true;
+            bool right = false;
+            try { right = await extras.OnWords(text); }
+            catch (Exception ex) { Log("extras: " + ex.GetType().Name); }
+            finally { _busy = false; }
+            if (right) return;
+        }
+        if (guest == null && Extras?.Answer(text) is { } answer)
+        {
+            _bubble.AppendNote(In(answer));
+            return;
+        }
         var brain = _brain;
         if (brain == null)
         {
             _bubble.AppendNote("My brain isn't connected, meow. (Check the error log in the data folder.)");
-            _pet.SetMood(PetMood.Confused);
+            _talker.SetMood(PetMood.Confused);
             _idleMoodTimer.Start();
             return;
         }
@@ -108,11 +272,13 @@ internal sealed class AppShell : IMiriEvents, IApprovalGate
         _idleMoodTimer.Stop();
         var cts = new CancellationTokenSource();
         _cts = cts;
-        _pet.SetMood(PetMood.Thinking);
+        if (_talker != talker) _talker.SetMood(PetMood.Idle);
+        _talker = talker;
+        _talker.SetMood(PetMood.Thinking);
         _bubble.SetStatus("thinking...");
         try
         {
-            await Task.Run(() => brain.HandleAsync(text, cts.Token), cts.Token);
+            await Task.Run(() => guest == null ? brain.HandleAsync(text, cts.Token) : brain.HandleAsync(said, TextUtil.DetectLanguage(said) == Lang.Vietnamese ? guest.Who.PersonaVi : guest.Who.PersonaEn, cts.Token), cts.Token);
             if (!cts.IsCancellationRequested) _bubble.SetStatus("");
         }
         catch (OperationCanceledException)
@@ -124,7 +290,7 @@ internal sealed class AppShell : IMiriEvents, IApprovalGate
             Log("HandleAsync: " + ex);
             _bubble.AppendNote("Mrrp... something went wrong: " + ex.Message);
             _bubble.SetStatus("");
-            _pet.SetMood(PetMood.Confused);
+            _talker.SetMood(PetMood.Confused);
         }
         finally
         {
@@ -140,7 +306,7 @@ internal sealed class AppShell : IMiriEvents, IApprovalGate
     public void StopCurrent()
     {
         var cts = _cts;
-        _bubble.ShowAbove(_pet.Bounds, focusInput: false);
+        Show(_talker, focusInput: false);
         if (cts == null || !_busy)
         {
             _bubble.SetStatus("nothing to stop, meow");
@@ -150,8 +316,16 @@ internal sealed class AppShell : IMiriEvents, IApprovalGate
         _highlight.HideHighlight();
         _bubble.AppendNote("Okay, I stopped. Paws off.");
         _bubble.SetStatus("stopped");
-        _pet.SetMood(PetMood.Confused);
+        _talker.SetMood(PetMood.Confused);
         _idleMoodTimer.Start();
+    }
+
+    /// <summary>App exit: cancels a running chat and hides the highlight.</summary>
+    public void Shutdown()
+    {
+        _shelf.Changed -= OnShelfChanged;
+        try { _cts?.Cancel(); } catch (ObjectDisposedException) { }
+        _highlight.HideHighlight();
     }
 
     // ------------------------------------------------------------------ IMiriEvents (any thread)
@@ -160,13 +334,13 @@ internal sealed class AppShell : IMiriEvents, IApprovalGate
     {
         if (_cts?.IsCancellationRequested == true) return;
         _bubble.AppendToken(text);
-        if (!_bubble.IsVisible) _bubble.ShowAbove(_pet.Bounds, focusInput: false);
+        if (!_bubble.IsVisible) Show(_talker, focusInput: false);
     });
 
     public void OnMood(PetMood mood) => _ui.BeginInvoke(() =>
     {
         if (_cts?.IsCancellationRequested == true) return;
-        _pet.SetMood(mood);
+        _talker.SetMood(mood);
     });
 
     public void OnPointAt(System.Drawing.Rectangle screenBounds) => _ui.BeginInvoke(() => PointAt(screenBounds));
@@ -174,23 +348,39 @@ internal sealed class AppShell : IMiriEvents, IApprovalGate
     /// <summary>Completes when she's in the reach pose, is picked up, or after 6 s.</summary>
     public Task PointAtAsync(System.Drawing.Rectangle screenBounds) => _ui.InvokeAsync(async () =>
     {
-        var there = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        void Reached() => there.TrySetResult();
-        void Moved() { if (_pet.IsDragging) there.TrySetResult(); }
-        _pet.ReachedTarget += Reached;
-        _pet.PositionChanged += Moved;
+        bool started = false;
+        await WaitForReachAsync(_pet, () => started = PointAt(screenBounds) && !_pet.IsDragging, TimeSpan.FromSeconds(6));
+        if (started) _pet.PassClicksFor(TimeSpan.FromSeconds(2.5));   // the executor clicks right under her paw next
+    }).Task.Unwrap();
+
+    internal static async Task<bool> WaitForReachAsync(PetController pet, Func<bool> start, TimeSpan timeout, CancellationToken ct = default)
+    {
+        var there = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        void Reached() => there.TrySetResult(true);
+        void Moved() { if (pet.IsDragging) there.TrySetResult(false); }
+        pet.ReachedTarget += Reached;
+        pet.PositionChanged += Moved;
         try
         {
-            if (!PointAt(screenBounds) || _pet.IsDragging) return;
-            await Task.WhenAny(there.Task, Task.Delay(6000));
-            _pet.PassClicksFor(TimeSpan.FromSeconds(2.5));   // the executor clicks right under her paw next
+            if (!start()) return false;
+            try
+            {
+                bool reached = await there.Task.WaitAsync(timeout, ct);
+                ct.ThrowIfCancellationRequested();
+                return reached;
+            }
+            catch (TimeoutException)
+            {
+                ct.ThrowIfCancellationRequested();
+                return true;
+            }
         }
         finally
         {
-            _pet.ReachedTarget -= Reached;
-            _pet.PositionChanged -= Moved;
+            pet.ReachedTarget -= Reached;
+            pet.PositionChanged -= Moved;
         }
-    }).Task.Unwrap();
+    }
 
     private bool PointAt(System.Drawing.Rectangle screenBounds)
     {
@@ -221,7 +411,9 @@ internal sealed class AppShell : IMiriEvents, IApprovalGate
             _pet.WalkTo(new WpfPoint(r.Left + r.Width / 2, r.Top + r.Height / 2));
         }
         _pet.SetMood(PetMood.Pointing);
-        _bubble.ShowAbove(_pet.Bounds, focusInput: true);
+        int gen = ++_askGen;
+        _asker = _pet;
+        Show(_pet, focusInput: true);
         _bubble.SetStatus(danger ? "needs a careful yes" : "may I?");
         try
         {
@@ -231,20 +423,40 @@ internal sealed class AppShell : IMiriEvents, IApprovalGate
         }
         finally
         {
+            if (gen == _askGen) _asker = null;
             _highlight.HideHighlight();
             if (_busy) _pet.SetMood(PetMood.Thinking);
         }
     }
 
-    // ------------------------------------------------------------------ misc
-
-    public static void Log(string text)
+    /// <summary>Asks a Yes/No question in <paramref name="who"/>'s bubble without stealing focus, then hides it.</summary>
+    public async Task<bool> Ask(string text, PetController who, string yes, string no, TimeSpan most)
     {
+        int gen = ++_askGen;
+        if (!_bubble.IsVisible || _ownWords.IsEnabled) _bubble.ClearReply();
+        _ownWords.Stop();
+        _asker = who;
+        Show(who, focusInput: false);
+        using var cts = new CancellationTokenSource(most);
         try
         {
-            File.AppendAllText(Path.Combine(MiriSettings.DataDir, "miri-errors.log"),
-                $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {text}{Environment.NewLine}");
+            return await _bubble.AskYesNo(text, yes, no, cts.Token);
         }
-        catch { }
+        finally
+        {
+            if (gen == _askGen)
+            {
+                _asker = null;
+                if (!_bubble.ApprovalPending && !_busy) _bubble.HideBubble();
+            }
+        }
     }
+
+    /// <summary>Cancels a pending Yes/No question (never a real approval).</summary>
+    public void CancelAsk() => _bubble.CancelYesNo();
+
+    // ------------------------------------------------------------------ misc
+
+    /// <summary>miri-errors.log, rate-limited per first line (≤ 120 chars) and capped at 20 lines/min and 1 MB.</summary>
+    public static void Log(string text) => Logs.Error(text);
 }

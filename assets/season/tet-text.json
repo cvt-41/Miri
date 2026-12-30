@@ -1,0 +1,42 @@
+{
+  "envelopes": [
+    { "vi": "Ông Táo về trời rồi. Miri nhờ ông nói tốt cho bạn đó, meo!", "en": "The Kitchen God has gone up to heaven. I asked him to put in a good word for you, meow!" },
+    { "vi": "Chúc bạn ăn bánh chưng thật ngon, thật no, meo!", "en": "May your bánh chưng be tasty and your tummy happy, meow!", "sticker": "BanhChung" },
+    { "vi": "Chúc nhà bạn sạch bong, deadline cũng sạch trơn!", "en": "May your home be spotless and your deadlines all gone!" },
+    { "vi": "Chúc bạn về nhà bình an, đường thông, xe êm.", "en": "May your trip home be safe, smooth and quick." },
+    { "vi": "Chúc bạn tươi tắn như hoa ngày xuân.", "en": "May you be as bright as spring flowers.", "sticker": "MaiBranch" },
+    { "vi": "Chúc bạn một năm ngủ đủ giấc. Để Miri làm mẫu cho, khò khò...", "en": "May you sleep well all year. Let me show you how, zzz..." },
+    { "vi": "Chúc bạn một đêm giao thừa ấm áp bên người thương.", "en": "May New Year's Eve be warm, with the people you love." },
+    { "vi": "Chúc mừng năm mới! Năm {year} an khang, thịnh vượng, meo!", "en": "Happy Lunar New Year! May {year} bring you peace and plenty, meow!", "sticker": "MiriEnvelope" },
+    { "vi": "Chúc bạn khỏe mạnh và cười nhiều hơn năm cũ.", "en": "May you be healthy and laugh more than last year." },
+    { "vi": "Chúc bạn công việc hanh thông, đi đâu cũng gặp may.", "en": "May work go smoothly and luck follow you around.", "sticker": "Goat" },
+    { "vi": "Chúc bạn vạn sự như ý, tỉ sự như mơ.", "en": "May everything go your way, even the dreams." },
+    { "vi": "Chúc bạn học đâu nhớ đó, thi đâu đậu đó.", "en": "May you remember what you learn and pass every exam." },
+    { "vi": "Chúc nhà bạn lúc nào cũng đầy ắp tiếng cười.", "en": "May your home always be full of laughter.", "sticker": "DaoBranch" },
+    { "vi": "Tết sắp qua nhưng lộc thì còn. Khai xuân suôn sẻ nhé, meo!", "en": "Tết is nearly over, but the luck stays. Have a smooth start to the year, meow!" }
+  ],
+  "notes": {
+    "greeting": { "vi": "Chúc mừng năm mới! Mèo nhà mình chúc bạn một năm thật vui, meo!", "en": "Happy Lunar New Year! Your own cat wishes you a very happy year, meow!" },
+    "envelope": { "vi": "Miri có lì xì cho bạn nè!", "en": "I have a lucky envelope for you!" },
+    "sticker": { "vi": "Có cả nhãn dán nữa. Kéo ra mà dùng nhé!", "en": "There's a sticker too. Drag it out and use it!" },
+    "carp": { "vi": "Cá chép đưa ông Táo về trời kìa, meo!", "en": "Look, the carp is taking the Kitchen God to heaven, meow!" },
+    "scrollReady": { "vi": "Xong rồi! Kéo tờ chữ ra gửi cho người thương nhé, meo.", "en": "All done! Drag the scroll out and send it to someone you love, meow." },
+    "pawsFull": { "vi": "Miri đang giữ đủ 10 tệp rồi, nên đã cất ở {folder} nhé.", "en": "I'm already holding 10 files, so I saved it in {folder}." }
+  },
+  "names": {
+    "an": "An khang thịnh vượng", "bình": "Bình an như ý", "cường": "Phú cường thịnh vượng", "đạt": "Thành đạt như ý",
+    "đức": "Phúc đức vẹn toàn", "dũng": "Trí dũng song toàn", "duyên": "Duyên lành phúc tốt", "hạnh": "Hạnh phúc viên mãn",
+    "hiếu": "Trung hiếu vẹn toàn", "hoa": "Hoa khai phú quý", "hòa": "Gia hòa vạn sự hưng", "hưng": "Hưng thịnh phát đạt",
+    "khang": "An khang thịnh vượng", "lộc": "Đắc lộc toàn gia", "long": "Long mã tinh thần", "mai": "Mai vàng đón lộc",
+    "minh": "Quang minh chính đại", "ngọc": "Kim ngọc mãn đường", "nhân": "Nhân nghĩa vẹn toàn", "phát": "Phát tài phát lộc",
+    "phú": "Phú quý cát tường", "phúc": "Phúc lộc song toàn", "quang": "Quang minh chính đại", "quý": "Phú quý cát tường",
+    "tài": "Tài lộc đầy nhà", "tâm": "Tâm an vạn sự an", "thắng": "Thắng lợi vẻ vang", "thành": "Công thành danh toại",
+    "thịnh": "Hưng thịnh an khang", "thọ": "Phúc lộc thọ toàn", "thuận": "Thuận buồm xuôi gió", "tiến": "Tiến tài tiến lộc",
+    "trí": "Trí dũng song toàn", "tường": "Cát tường như ý", "vinh": "Vinh hoa phú quý", "vượng": "An khang thịnh vượng",
+    "xuân": "Xuân sang phúc đến"
+  },
+  "phrases": [
+    "Vạn sự như ý", "An khang thịnh vượng", "Cát tường như ý", "Tâm an vạn sự an", "Xuân sang phúc đến", "Phát tài phát lộc",
+    "Fast tài fast lộc", "Deadline ở xa, lộc ở gần", "Ăn ngon, ngủ kỹ, tiền đầy ví"
+  ]
+}

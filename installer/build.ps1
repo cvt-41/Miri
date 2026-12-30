@@ -4,8 +4,10 @@ $root = Split-Path $PSScriptRoot
 $dist = Join-Path $root 'dist'
 $stage = Join-Path $dist 'stage'
 Remove-Item (Join-Path $dist 'Miri'), $stage -Recurse -Force -ErrorAction SilentlyContinue
-dotnet publish (Join-Path $root 'src\Miri.App') -c Release -r win-x64 --self-contained -o (Join-Path $dist 'Miri')
-if ($LASTEXITCODE) { throw 'publish failed' }
+foreach ($app in 'Miri.App', 'Miri.Home') {   # both in one folder: they share the .NET runtime, and the updater covers both
+    dotnet publish (Join-Path $root "src\$app") -c Release -r win-x64 --self-contained -o (Join-Path $dist 'Miri')
+    if ($LASTEXITCODE) { throw "publish of $app failed" }
+}
 
 # ---- zip: Miri folder + install.ps1 for people who prefer scripts
 New-Item -ItemType Directory $stage | Out-Null

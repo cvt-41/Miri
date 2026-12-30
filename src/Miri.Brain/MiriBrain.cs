@@ -89,6 +89,14 @@ public sealed class MiriBrain : IMiriBrain, IDisposable
         try
         {
             _events.OnMood(PetMood.Thinking);
+            if (TetCountdown.IsQuestion(userText))
+            {
+                var answer = TetCountdown.Answer(HouseClock.Now, lang);
+                reply.Say(answer);
+                _events.OnMood(PetMood.Happy);
+                _memory.AddTurn(userText, answer);
+                return;
+            }
             if (Weather.IsWeatherQuestion(userText))
             {
                 _events.OnStatus(L(lang, "Sniffing the air...", "Miri đang ngửi gió..."));
@@ -123,6 +131,52 @@ public sealed class MiriBrain : IMiriBrain, IDisposable
                     await AnswerAsync(userText, intent, lang, reply, ct).ConfigureAwait(false);
                     break;
             }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            _events.OnMood(PetMood.Idle);
+            _events.OnStatus(L(lang, "Stopped.", "Đã dừng."));
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _events.OnMood(PetMood.Confused);
+            reply.Say(FriendlyError(ex, lang));
+        }
+        finally
+        {
+            _busy.Release();
+            ScheduleBackgroundMemory();
+        }
+    }
+
+    private readonly List<(string User, string Assistant)> _otherTurns = [];   // kept apart from the long-term memory
+
+    public async Task HandleAsync(string userText, string persona, CancellationToken ct)
+    {
+        userText = (userText ?? "").Trim();
+        if (userText.Length == 0) return;
+        var lang = DetectLanguage(userText);
+        var reply = new ReplyWriter(_events);
+        CancelBackgroundMemory();
+        await _busy.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            _events.OnMood(PetMood.Thinking);
+            var messages = new List<OllamaMessage> { OllamaMessage.System(Persona.ChatSystemPrompt(_memory.RecentFacts(), persona)) };
+            foreach (var (user, said) in _otherTurns)
+            {
+                messages.Add(OllamaMessage.User(user));
+                messages.Add(OllamaMessage.Assistant(Truncate(said, ChatHistoryReplyChars)));
+            }
+            messages.Add(OllamaMessage.System(Persona.ChatTurnContext(lang, [])));
+            messages.Add(OllamaMessage.User(userText));
+            var result = await _llm.ChatAsync(messages, new OllamaChatOptions { Temperature = 0.6, NumPredict = 400 }, reply.Token, ct).ConfigureAwait(false);
+            var answer = result.Content.Trim();
+            if (answer.Length == 0) reply.Say(answer = L(lang, "I'm not sure, sorry.", "Mình không chắc lắm, xin lỗi bạn."));
+            _otherTurns.Add((userText, answer));
+            if (_otherTurns.Count > ChatHistoryTurns) _otherTurns.RemoveAt(0);
+            _events.OnMood(PetMood.Happy);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -184,30 +238,6 @@ public sealed class MiriBrain : IMiriBrain, IDisposable
             EnqueueMemory(userText);   // extracted later, only while idle (see ScheduleBackgroundMemory)
     }
 
-    // ------------------------------------------------------------------ warm-up
-
-    /// <summary>
-    /// Loads the chat model (same num_ctx as every other call) and pre-fills the persona prompt prefix,
-    /// so the first real question doesn't pay model-load time. Best effort; never throws.
-    /// </summary>
-    public async Task WarmUpAsync(CancellationToken ct = default)
-    {
-        try
-        {
-            var messages = new[]
-            {
-                OllamaMessage.System(Persona.ChatSystemPrompt(_memory.RecentFacts())),
-                OllamaMessage.User("hi"),
-            };
-            await _llm.ChatAsync(messages, new OllamaChatOptions { Temperature = 0, NumPredict = 1 }, onToken: null, ct)
-                .ConfigureAwait(false);
-        }
-        catch (Exception)
-        {
-            // Ollama not running / no model: the first real question reports it properly.
-        }
-    }
-
     // ------------------------------------------------------------------ background memory extraction
     // Ollama on CPU effectively serves one request at a time, so the extraction call must never compete
     // with the user's next question: it waits until Miri has been idle for a moment, runs under _busy,
@@ -219,6 +249,7 @@ public sealed class MiriBrain : IMiriBrain, IDisposable
     private readonly object _memoryLock = new();
     private readonly Queue<string> _pendingMemory = new();
     private CancellationTokenSource? _memoryCts;
+    private bool _disposed;
 
     private static bool WorthRemembering(string text) =>
         text.Length >= 16 &&
@@ -238,8 +269,11 @@ public sealed class MiriBrain : IMiriBrain, IDisposable
     {
         lock (_memoryLock)
         {
-            _memoryCts?.Cancel();
+            if (_memoryCts == null) return;
+            var cts = _memoryCts;
             _memoryCts = null;
+            try { cts.Cancel(); }
+            finally { cts.Dispose(); }
         }
     }
 
@@ -249,8 +283,8 @@ public sealed class MiriBrain : IMiriBrain, IDisposable
         CancellationToken token;
         lock (_memoryLock)
         {
-            if (_pendingMemory.Count == 0) return;
-            _memoryCts?.Cancel();
+            if (_disposed || _pendingMemory.Count == 0) return;
+            CancelBackgroundMemory();
             _memoryCts = new CancellationTokenSource();
             token = _memoryCts.Token;
         }
@@ -356,8 +390,14 @@ public sealed class MiriBrain : IMiriBrain, IDisposable
 
     public void Dispose()
     {
-        CancelBackgroundMemory();
+        lock (_memoryLock)
+        {
+            _disposed = true;
+            CancelBackgroundMemory();
+        }
+        // Let a request that was just cancelled finish before its client goes (at most 2 s). _busy is never disposed:
+        // a request still running releases it later, and without a wait handle there is nothing to free.
+        _busy.Wait(TimeSpan.FromSeconds(2));
         _client.Dispose();
-        _busy.Dispose();
     }
 }

@@ -17,7 +17,11 @@ except weather lookups and a daily update check (see PRIVACY.md).
 $update = $env:MIRI_UPDATE -eq '1'   # started by Miri's built-in updater: the user already said yes, keep their choices
 if (-not $update -and (Read-Host "Continue and install? (y/n)") -ne 'y') { Write-Host "Cancelled."; exit 1 }
 Write-Host "Installing Miri to $dest ..."
+$houseOpen = [bool](Get-Process Miri.Home -ErrorAction SilentlyContinue)
 Get-Process Miri.App -ErrorAction SilentlyContinue | Stop-Process -Force
+$house = Join-Path $dest 'Miri.Home.exe'
+if (Test-Path $house) { [void](Start-Process $house '--restore' -PassThru).WaitForExit(30000) }   # puts the wallpaper back and closes the house
+Get-Process Miri.Home -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Milliseconds 500
 if (Test-Path $dest) { Remove-Item $dest -Recurse -Force }
 Copy-Item $src $dest -Recurse
@@ -33,6 +37,7 @@ function New-Shortcut($path, $target, $arguments = '') {
 $menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'Miri'
 New-Item -ItemType Directory -Force $menu | Out-Null
 New-Shortcut (Join-Path $menu 'Miri.lnk') $exe
+New-Shortcut (Join-Path $menu "Miri's House.lnk") $house
 New-Shortcut (Join-Path $menu 'Uninstall Miri.lnk') 'powershell.exe' "-NoProfile -ExecutionPolicy Bypass -File `"$dest\uninstall.ps1`""
 New-Shortcut (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Miri.lnk') $exe
 $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
@@ -93,6 +98,7 @@ if ($ollama) {
 } catch { Write-Host "Ollama/model setup hit a problem: $($_.Exception.Message)`nMiri will still start; she can download models herself (tray > Choose models...)." } }
 
 Write-Host "`nDone. Starting Miri..."
+if ($houseOpen) { Start-Process $house -WorkingDirectory $dest }
 Start-Process $exe -WorkingDirectory $dest
 Start-Sleep 6
 if (Get-Process Miri.App -ErrorAction SilentlyContinue) { Write-Host "Miri is running: look for the white kitten above your taskbar (and her icon in the tray)." }

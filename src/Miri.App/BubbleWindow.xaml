@@ -17,10 +17,55 @@
             <DockPanel Margin="0,0,0,6" LastChildFill="True">
                 <Button x:Name="CloseButton" DockPanel.Dock="Right" ToolTip="Close (Esc)"
                         AutomationProperties.Name="Close" Style="{StaticResource PixelCloseButton}" IsTabStop="False"/>
-                <TextBlock Text="Miri" FontWeight="Bold" VerticalAlignment="Center"/>
+                <TextBlock x:Name="SpeakerText" Text="Miri" FontWeight="Bold" VerticalAlignment="Center"/>
                 <TextBlock x:Name="StatusText" Margin="8,0,6,0" FontSize="11" VerticalAlignment="Center"
                            Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
             </DockPanel>
+
+            <ItemsControl x:Name="HeldFiles" Visibility="Collapsed" Margin="0,0,0,6" Focusable="False">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border BorderBrush="{StaticResource OutlineBrush}" BorderThickness="2" Background="White"
+                                Margin="0,0,4,4" Padding="4,2,2,2"
+                                Opacity="{Binding Opacity}" ToolTip="{Binding ToolTip}" Cursor="{Binding Cursor}"
+                                MouseLeftButtonDown="OnChipMouseDown" MouseMove="OnChipMouseMove" MouseLeftButtonUp="OnChipMouseUp">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Image Source="{Binding Icon}" Width="16" Height="16" Margin="0,0,4,0"
+                                       VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                <TextBlock Text="{Binding Name}" FontSize="11" MaxWidth="130"
+                                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                <Button Style="{StaticResource PixelCloseButton}" Width="16" Height="16" Margin="4,0,0,0"
+                                        Click="OnForgetChipClick" Tag="{Binding Path}" ToolTip="Forget this file"
+                                        AutomationProperties.Name="{Binding ForgetLabel}"/>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <ItemsControl x:Name="Envelopes" Visibility="Collapsed" Margin="0,0,0,6" Focusable="False">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Style="{StaticResource PixelIconButton}" Padding="3,2" Margin="0,0,4,4"
+                                Click="OnEnvelopeClick" Tag="{Binding Number}"
+                                ToolTip="{Binding Label}" AutomationProperties.Name="{Binding Label}">
+                            <Image Source="{Binding Icon}" Width="{Binding IconWidth}" Height="{Binding IconHeight}"
+                                   RenderOptions.BitmapScalingMode="NearestNeighbor" SnapsToDevicePixels="True"
+                                   IsHitTestVisible="False"/>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
 
             <ScrollViewer x:Name="ReplyScroll" MaxHeight="240" VerticalScrollBarVisibility="Auto"
                           Visibility="Collapsed" Margin="0,0,0,8" Focusable="False">
@@ -32,12 +77,38 @@
                               Margin="0,0,0,8" Fill="White">
                 <StackPanel>
                     <TextBlock x:Name="ApprovalTitle" TextWrapping="Wrap" FontWeight="Bold"/>
-                    <TextBlock x:Name="ApprovalReason" TextWrapping="Wrap" FontSize="11" Margin="0,2,0,6"
+                    <TextBlock x:Name="ApprovalReason" TextWrapping="Wrap" FontSize="11" Margin="0,2,0,2"
                                Foreground="{StaticResource MutedBrush}"/>
-                    <WrapPanel>
+                    <WrapPanel Margin="0,4,0,0">
                         <Button x:Name="YesButton" Content="Yes" Background="#E3E6B8" Style="{StaticResource PixelButton}"/>
                         <Button x:Name="NoButton" Content="No" Style="{StaticResource PixelButton}"/>
                         <Button x:Name="YesAllButton" Content="Yes to all for this task" Style="{StaticResource PixelButton}"/>
+                    </WrapPanel>
+                </StackPanel>
+            </local:PixelPanel>
+
+            <local:PixelPanel x:Name="ScrollCard" Visibility="Collapsed" Pixel="3" Padding="8,6,6,4"
+                              Margin="0,0,0,8" Fill="White">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,6" LastChildFill="True">
+                        <Button x:Name="ScrollCloseButton" DockPanel.Dock="Right" Style="{StaticResource PixelCloseButton}"
+                                ToolTip="Close (Esc)" AutomationProperties.Name="Close"/>
+                        <TextBlock Text="Xin chữ" FontWeight="Bold" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <Border BorderBrush="{StaticResource OutlineBrush}" BorderThickness="2" Background="White"
+                            Padding="5,3" Margin="0,0,0,6">
+                        <Grid>
+                            <TextBox x:Name="ScrollInput" BorderThickness="0" Background="Transparent" Padding="0"
+                                     MaxLength="40" Foreground="{StaticResource TextBrush}"/>
+                            <TextBlock x:Name="ScrollPlaceholder" IsHitTestVisible="False" Margin="2,0,0,0"
+                                       Foreground="#A3A7B1" Text="Tên hoặc điều ước"/>
+                        </Grid>
+                    </Border>
+                    <Image x:Name="ScrollPreview" Width="150" Height="200" HorizontalAlignment="Center"
+                           Margin="0,0,0,6" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <WrapPanel>
+                        <Button x:Name="ScrollNextButton" Content="Chữ khác" Style="{StaticResource PixelButton}"/>
+                        <Button x:Name="ScrollGiveButton" Content="Cho mình tờ này" Background="#E3E6B8" Style="{StaticResource PixelButton}"/>
                     </WrapPanel>
                 </StackPanel>
             </local:PixelPanel>

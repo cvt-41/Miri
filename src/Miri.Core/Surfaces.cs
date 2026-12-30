@@ -13,6 +13,9 @@ public interface ISurface
     System.Drawing.Rectangle? CurrentBounds();
     /// <summary>True: she stands on the surface's top edge (a card, toolbar, image she landed on). False: its bottom edge.</summary>
     bool TopEdge => false;
+    /// <summary>Does the edge still show the page it was found on? null = can't tell. A hidden browser tab keeps its
+    /// element and old bounds. Background thread only.</summary>
+    bool? SameContent() => null;
 }
 
 /// <summary>Finds the surface under a point (implemented with UI Automation in Miri.Hands).</summary>

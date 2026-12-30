@@ -217,19 +217,7 @@ internal sealed class AgentLoop
 
             _events.OnStatus(description);
             _events.OnMood(PetMood.Thinking);
-            ActionResult exec;
-            try
-            {
-                exec = await _executor.ExecuteAsync(action, snapshot, ct).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                exec = new ActionResult(false, ex.Message);
-            }
+            var exec = await Exec(action, snapshot, ct).ConfigureAwait(false);
 
             history.Add($"{step}. {Describe(action, element)} -> {(exec.Success ? "ok" : "FAILED")}: {Truncate(exec.Message, 160)}");
             if (!exec.Success)
@@ -311,10 +299,7 @@ internal sealed class AgentLoop
         }
 
         _events.OnStatus(description);
-        ActionResult exec;
-        try { exec = await _executor.ExecuteAsync(action, snapshot, ct).ConfigureAwait(false); }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception ex) { exec = new ActionResult(false, ex.Message); }
+        var exec = await Exec(action, snapshot, ct).ConfigureAwait(false);
 
         if (exec.Success)
         {
@@ -446,43 +431,27 @@ internal sealed class AgentLoop
             return Stuck(open.Message);
 
         // 3) type the song into the search box (keyboard, so the app sees real typing), then Enter
-        UiSnapshot? searchPage = null;
-        UiElementInfo? box = null;
-        for (int i = 0; i < 6 && box == null; i++)
-        {
-            await Task.Delay(500, ct).ConfigureAwait(false);
-            searchPage = _reader.SnapshotForegroundAll(ownWindow);
-            if (searchPage == null) continue;
-            if (!InApp(searchPage)) return LostFocus();
-            box = searchPage.Elements.FirstOrDefault(e => e.ControlType is "Edit" or "ComboBox" && !e.IsPassword);
-        }
+        var (searchPage, box, lostBox) = await PollElementAsync(ownWindow, 6, 500, 500, InApp,
+            s => s.Elements.FirstOrDefault(e => e.ControlType is "Edit" or "ComboBox" && !e.IsPassword), ct).ConfigureAwait(false);
+        if (lostBox) return LostFocus();
         if (box == null || searchPage == null)
             return Stuck(L(lang, "I couldn't find its search box.", "Miri không tìm thấy ô tìm kiếm."));
 
-        foreach (var step in new[]
-                 {
-                     new UiAction(ActionKind.Click, ElementId: box.Id),
-                     new UiAction(ActionKind.PressKeys, Keys: "ctrl+a"),
-                     new UiAction(ActionKind.TypeText, Text: query),
-                     new UiAction(ActionKind.PressKeys, Keys: "enter"),
-                 })
-        {
-            var r = await Exec(step, searchPage, ct).ConfigureAwait(false);
-            if (!r.Success) return Stuck(r.Message);
-            await Task.Delay(step.Kind == ActionKind.Click ? 300 : 250, ct).ConfigureAwait(false);
-        }
+        var typeErr = await ExecStepsAsync(
+            new[]
+            {
+                new UiAction(ActionKind.Click, ElementId: box.Id),
+                new UiAction(ActionKind.PressKeys, Keys: "ctrl+a"),
+                new UiAction(ActionKind.TypeText, Text: query),
+                new UiAction(ActionKind.PressKeys, Keys: "enter"),
+            },
+            searchPage, step => step.Kind == ActionKind.Click ? 300 : 250, ct).ConfigureAwait(false);
+        if (typeErr != null) return Stuck(typeErr.Message);
 
         // 4) wait for results, then press the Play button inside the best-matching row (only inside the app)
-        UiElementInfo? best = null;
-        UiSnapshot? results = null;
-        for (int attempt = 0; attempt < 6 && best == null; attempt++)
-        {
-            await Task.Delay(attempt == 0 ? 1800 : 1200, ct).ConfigureAwait(false);
-            results = _reader.SnapshotForegroundAll(ownWindow);
-            if (results == null) continue;
-            if (!InApp(results)) return LostFocus();
-            best = BestSongMatch(results, query);
-        }
+        var (results, best, lostResults) = await PollElementAsync(ownWindow, 6, 1800, 1200, InApp,
+            s => BestSongMatch(s, query), ct).ConfigureAwait(false);
+        if (lostResults) return LostFocus();
 
         if (best != null && results != null)
         {
@@ -559,38 +528,26 @@ internal sealed class AgentLoop
         }
 
         // YouTube's search box, then the song
-        UiSnapshot? page = null; UiElementInfo? box = null;
-        for (int i = 0; i < 20 && box == null; i++)
-        {
-            await Task.Delay(600, ct).ConfigureAwait(false);
-            page = _reader.SnapshotForegroundAll(ownWindow);
-            if (page == null) continue;
-            if (!InBrowser(page)) return Lost();
-            box = page.Elements.FirstOrDefault(e => e.ControlType is "ComboBox" or "Edit" && Fold(e.Name) is "search" or "tim kiem" && !e.Bounds.IsEmpty);
-        }
+        var (page, box, lostBox) = await PollElementAsync(ownWindow, 20, 600, 600, InBrowser,
+            s => s.Elements.FirstOrDefault(e => e.ControlType is "ComboBox" or "Edit" && Fold(e.Name) is "search" or "tim kiem" && !e.Bounds.IsEmpty), ct).ConfigureAwait(false);
+        if (lostBox) return Lost();
         if (box == null || page == null) return Fail(L(lang, "YouTube didn't show its search box.", "YouTube không hiện ô tìm kiếm."));
         // the click alone may not focus the box (then Ctrl+A would select the whole page): "/" is YouTube's focus-search key,
         // and if the box already had focus, Ctrl+A selects that stray "/" so the song replaces it
-        foreach (var step in new[] { new UiAction(ActionKind.Click, ElementId: box.Id), new UiAction(ActionKind.TypeText, Text: "/"), new UiAction(ActionKind.PressKeys, Keys: "ctrl+a"), new UiAction(ActionKind.TypeText, Text: query), new UiAction(ActionKind.PressKeys, Keys: "enter") })
-        {
-            var r = await Exec(step, page, ct).ConfigureAwait(false);
-            if (!r.Success) return Fail(r.Message);
-            await Task.Delay(300, ct).ConfigureAwait(false);
-        }
+        var typeErr = await ExecStepsAsync(
+            new[] { new UiAction(ActionKind.Click, ElementId: box.Id), new UiAction(ActionKind.TypeText, Text: "/"), new UiAction(ActionKind.PressKeys, Keys: "ctrl+a"), new UiAction(ActionKind.TypeText, Text: query), new UiAction(ActionKind.PressKeys, Keys: "enter") },
+            page, _ => 300, ct).ConfigureAwait(false);
+        if (typeErr != null) return Fail(typeErr.Message);
 
         // best matching video link below the search box (tab titles and the box itself echo the query too)
-        UiElementInfo? best = null; UiSnapshot? results = null;
-        for (int i = 0; i < 8 && best == null; i++)
+        var (results, best, lostResults) = await PollElementAsync(ownWindow, 8, 2000, 1000, InBrowser, s =>
         {
-            await Task.Delay(i == 0 ? 2000 : 1000, ct).ConfigureAwait(false);
-            results = _reader.SnapshotForegroundAll(ownWindow);
-            if (results == null) continue;
-            if (!InBrowser(results)) return Lost();
             // video titles are Text with a spoken duration ("IDK - MCK 3 minutes, 17 seconds"); the sidebar sits left of the search box
-            var below = results.Elements.Where(e => e.ControlType is "Text" or "Hyperlink" && e.Bounds.Top > box.Bounds.Bottom && e.Bounds.Left > box.Bounds.Left - 100).ToList();
+            var below = s.Elements.Where(e => e.ControlType is "Text" or "Hyperlink" && e.Bounds.Top > box.Bounds.Bottom && e.Bounds.Left > box.Bounds.Left - 100).ToList();
             var videos = below.Where(e => YouTubeDuration.IsMatch(e.Name)).ToList();
-            best = BestSongMatch(results with { Elements = videos.Count > 0 ? videos : below }, query);
-        }
+            return BestSongMatch(s with { Elements = videos.Count > 0 ? videos : below }, query);
+        }, ct).ConfigureAwait(false);
+        if (lostResults) return Lost();
         if (best == null || results == null)
             return Fail(L(lang, $"I searched YouTube for \"{query}\" but couldn't spot a matching video. Pick one from the list, meow.",
                                 $"Miri đã tìm \"{query}\" trên YouTube nhưng không thấy video phù hợp. Bạn chọn trong danh sách nhé, meo."));
@@ -628,18 +585,34 @@ internal sealed class AgentLoop
         catch (Exception ex) { return new ActionResult(false, ex.Message); }
     }
 
-    /// <summary>Lower-case, no diacritics, punctuation to spaces, single spaces.</summary>
-    internal static string Fold(string s)
+    private async Task<(UiSnapshot? Snapshot, UiElementInfo? Element, bool LostFocus)> PollElementAsync(
+        IntPtr ownWindow, int attempts, int firstDelayMs, int delayMs,
+        Func<UiSnapshot, bool> inWindow, Func<UiSnapshot, UiElementInfo?> find, CancellationToken ct)
     {
-        var d = (s ?? "").ToLowerInvariant().Replace('đ', 'd').Normalize(NormalizationForm.FormD);
-        var sb = new StringBuilder(d.Length);
-        foreach (var ch in d)
+        for (int i = 0; i < attempts; i++)
         {
-            if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(ch) == System.Globalization.UnicodeCategory.NonSpacingMark) continue;
-            sb.Append(char.IsLetterOrDigit(ch) ? ch : ' ');
+            await Task.Delay(i == 0 ? firstDelayMs : delayMs, ct).ConfigureAwait(false);
+            var snap = _reader.SnapshotForegroundAll(ownWindow);
+            if (snap == null) continue;
+            if (!inWindow(snap)) return (null, null, true);
+            if (find(snap) is { } el) return (snap, el, false);
         }
-        return string.Join(' ', sb.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        return (null, null, false);
     }
+
+    private async Task<ActionResult?> ExecStepsAsync(UiAction[] steps, UiSnapshot snapshot, Func<UiAction, int> delayAfterMs, CancellationToken ct)
+    {
+        foreach (var step in steps)
+        {
+            var r = await Exec(step, snapshot, ct).ConfigureAwait(false);
+            if (!r.Success) return r;
+            await Task.Delay(delayAfterMs(step), ct).ConfigureAwait(false);
+        }
+        return null;
+    }
+
+    /// <summary>Lower-case, no diacritics, punctuation to spaces, single spaces.</summary>
+    internal static string Fold(string s) => string.Join(' ', TextUtil.Tokenize(s ?? ""));
 
     /// <summary>Focuses the app's window, opening the app first if needed; waits until it is the foreground window.</summary>
     private async Task<(UiSnapshot? Snapshot, bool WasRunning, string? Error)> BringAppForwardAsync(string app, IntPtr ownWindow, CancellationToken ct)

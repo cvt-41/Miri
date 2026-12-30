@@ -216,7 +216,8 @@ public sealed class UiaScreenReader : IScreenReader, IDisposable
         var sw = Stopwatch.StartNew();
         var visited = 0;
         var stack = new Stack<AutomationElement>();
-        PushChildrenReversed(walker, root, stack);
+        var children = new List<AutomationElement>();
+        PushChildrenReversed(walker, root, stack, children);
 
         while (stack.Count > 0 && visited < MaxNodes && sw.Elapsed < WalkBudget)
         {
@@ -232,15 +233,15 @@ public sealed class UiaScreenReader : IScreenReader, IDisposable
             {
                 continue;   // element vanished or access denied
             }
-            if (descend && sw.Elapsed < WalkBudget)
-                PushChildrenReversed(walker, el, stack);
+            if (descend && visited < MaxNodes && sw.Elapsed < WalkBudget)
+                PushChildrenReversed(walker, el, stack, children);
         }
     }
 
     private static void PushChildrenReversed(FlaUI.Core.ITreeWalker walker, AutomationElement parent,
-        Stack<AutomationElement> stack)
+        Stack<AutomationElement> stack, List<AutomationElement> children)
     {
-        var children = new List<AutomationElement>();
+        children.Clear();
         try
         {
             var c = walker.GetFirstChild(parent);

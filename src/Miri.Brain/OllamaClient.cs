@@ -72,15 +72,28 @@ public sealed class OllamaException : Exception
 public sealed class OllamaClient : IDisposable
 {
     private readonly HttpClient _http;
-    private readonly TimeSpan _timeout;
+    private readonly TimeSpan _timeout, _headersTimeout, _idleTimeout;
+    private static readonly TimeSpan ToolsFirstLineTimeout = TimeSpan.FromMinutes(5);
 
     public OllamaClient(string baseUrl, TimeSpan? timeout = null)
+        : this(new HttpClientHandler(), baseUrl,
+               timeout ?? TimeSpan.FromMinutes(15),    // CPU inference can be very slow
+               headers: TimeSpan.FromSeconds(180),     // a cold CPU load of the vision model
+               idle: TimeSpan.FromSeconds(90))         // between two stream lines
     {
-        _timeout = timeout ?? TimeSpan.FromMinutes(15);   // CPU inference can be very slow
-        _http = new HttpClient
+    }
+
+    /// <summary>A chat fails when no response starts within <paramref name="headers"/>, the stream is silent for
+    /// <paramref name="idle"/>, or it runs longer than <paramref name="total"/>.</summary>
+    internal OllamaClient(HttpMessageHandler handler, string baseUrl, TimeSpan total, TimeSpan headers, TimeSpan idle)
+    {
+        _timeout = total;
+        _headersTimeout = headers;
+        _idleTimeout = idle;
+        _http = new HttpClient(handler)
         {
             BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/"),
-            Timeout = Timeout.InfiniteTimeSpan,            // we enforce _timeout ourselves (covers body streaming too)
+            Timeout = Timeout.InfiniteTimeSpan,            // we enforce the timeouts ourselves (covers body streaming too)
         };
     }
 
@@ -136,6 +149,8 @@ public sealed class OllamaClient : IDisposable
 
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cts.CancelAfter(_timeout);
+        // a hung Ollama: re-armed for the headers, then before every read
+        using var stall = CancellationTokenSource.CreateLinkedTokenSource(cts.Token);
 
         using var req = new HttpRequestMessage(HttpMethod.Post, "api/chat")
         {
@@ -144,25 +159,31 @@ public sealed class OllamaClient : IDisposable
 
         try
         {
-            using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, cts.Token).ConfigureAwait(false);
+            stall.CancelAfter(_headersTimeout);
+            using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, stall.Token).ConfigureAwait(false);
+            stall.CancelAfter(_idleTimeout);
             if (!resp.IsSuccessStatusCode)
             {
-                var errBody = await resp.Content.ReadAsStringAsync(cts.Token).ConfigureAwait(false);
+                var errBody = await resp.Content.ReadAsStringAsync(stall.Token).ConfigureAwait(false);
                 throw new OllamaException(ExtractError(errBody) ?? $"Ollama returned {(int)resp.StatusCode}", resp.StatusCode);
             }
 
-            await using var stream = await resp.Content.ReadAsStreamAsync(cts.Token).ConfigureAwait(false);
+            await using var stream = await resp.Content.ReadAsStreamAsync(stall.Token).ConfigureAwait(false);
             using var reader = new StreamReader(stream, Encoding.UTF8);
 
             var content = new StringBuilder();
             var toolCalls = new List<OllamaToolCall>();
             string usedModel = model;
+            // With tools Ollama may send nothing until a tool call is complete: that first wait gets longer.
+            bool awaitingToolOutput = options.Tools is { Count: > 0 };
 
             while (true)
             {
-                var line = await reader.ReadLineAsync(cts.Token).ConfigureAwait(false);
+                stall.CancelAfter(awaitingToolOutput ? ToolsFirstLineTimeout : _idleTimeout);
+                var line = await reader.ReadLineAsync(stall.Token).ConfigureAwait(false);
                 if (line == null) break;
                 if (line.Length == 0) continue;
+                awaitingToolOutput = false;
 
                 using var doc = JsonDocument.Parse(line);
                 var root = doc.RootElement;
@@ -202,7 +223,9 @@ public sealed class OllamaClient : IDisposable
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            throw new TimeoutException($"Ollama did not finish within {_timeout.TotalMinutes:0} minutes.");
+            throw new TimeoutException(cts.IsCancellationRequested
+                ? $"Ollama did not finish within {_timeout.TotalMinutes:0} minutes."
+                : "Ollama stopped responding");
         }
     }
 

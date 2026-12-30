@@ -24,6 +24,8 @@ A tiny pixel kitten who lives on your Windows desktop. She walks along your task
 | **Pick her brain** | On first start she suggests a chat model and a vision model that fit your PC (tray → **Choose models…** to change later). She needs both: one to answer, one to see your screen. |
 | **Play** | Tray → **Play with Miri**: she chases your cursor, pounces and tugs it. Hold it still just above her head and she rides it; shake the mouse to throw her off. |
 | **Teasing** | Every so often, while you're idle, she switches your browser tab or app, then looks smug. Tray → **Let Miri tease me** turns it off. |
+| **Her house** | Start menu → **Miri's House**, or tray → **Miri's house**: your desktop becomes her room. She naps in the bed, climbs the cat tree and watches TV. House tray icon → **Decorate** to move the furniture, change the colours or switch to the Tết room with its own furniture and fireworks. Your own wallpaper comes back when you quit the house. |
+| **Keep the laptop awake** | Tray → **Keep laptop awake**: while Miri runs, the PC and its screen don't go to sleep on their own. Closing the lid or pressing the power button still works as Windows is set up. |
 
 She never touches password fields or password managers, and never types anything that looks like a secret.
 
@@ -41,10 +43,11 @@ Requires the [.NET 9 SDK](https://dotnet.microsoft.com/download).
 
 ```powershell
 dotnet run --project src/Miri.App          # run from source
+dotnet run --project src/Miri.Home         # her house
 powershell -File installer/build.ps1       # make dist/Miri-Setup.exe and dist/Miri-Setup.zip
 ```
 
-Code layout: `Miri.Pet` (sprite, physics, perching), `Miri.Brain` (Ollama chat, routing, weather, memory), `Miri.Hands` (UI Automation: reading and clicking apps, safety rules), `Miri.App` (WPF windows, tray, wiring). More detail in [PLAN.md](PLAN.md) and [docs/SPEC.md](docs/SPEC.md).
+Code layout: `Miri.Pet` (sprite, physics, perching), `Miri.Brain` (Ollama chat, routing, weather, memory), `Miri.Hands` (UI Automation: reading and clicking apps, safety rules), `Miri.App` (WPF windows, tray, wiring), `Miri.Home` (Miri's House). More detail in [PLAN.md](PLAN.md) and [docs/SPEC.md](docs/SPEC.md).
 
 ## Settings
 

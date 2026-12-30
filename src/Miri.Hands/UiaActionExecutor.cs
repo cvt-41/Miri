@@ -190,6 +190,7 @@ public sealed class UiaActionExecutor : IActionExecutor
             {
                 if (task.Wait(InvokeTimeout, ct))
                     return new ActionResult(true, $"Clicked \"{name}\".");
+                _ = task.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
                 return new ActionResult(true, $"Clicked \"{name}\" (a dialog may have opened).");
             }
             catch (AggregateException ex) when (ex.InnerException is not OperationCanceledException)
@@ -402,7 +403,7 @@ public sealed class UiaActionExecutor : IActionExecutor
 
     private AutomationElement? TaskbarButton(Func<string, bool> match)
     {
-        var tray = FindWindow("Shell_TrayWnd", null);
+        var tray = NativeMethods.FindWindow("Shell_TrayWnd", null);
         if (tray == IntPtr.Zero) return null;
         var cf = _reader.Automation.ConditionFactory;
         return _reader.Automation.FromHandle(tray).FindAllDescendants(cf.ByControlType(ControlType.Button))
@@ -429,11 +430,8 @@ public sealed class UiaActionExecutor : IActionExecutor
     {
         try { Touch(TaskbarButton(n => n == "Start"), ct); } catch (Exception) { }
         Keyboard.Type(VirtualKeyShort.LWIN);
-        bool StartInFront()
-        {
-            try { return StartProcesses.Contains(Process.GetProcessById((int)NativeMethods.ProcessIdOf(NativeMethods.Foreground())).ProcessName, StringComparer.OrdinalIgnoreCase); }
-            catch (Exception) { return false; }
-        }
+        bool StartInFront() =>
+            StartProcesses.Contains(NativeMethods.ProcessNameOf(NativeMethods.ProcessIdOf(NativeMethods.Foreground())), StringComparer.OrdinalIgnoreCase);
         for (int i = 0; i < 15 && !StartInFront(); i++) { ct.ThrowIfCancellationRequested(); Thread.Sleep(100); }
         if (!StartInFront()) return false;
         Keyboard.Type(appName);
@@ -443,8 +441,6 @@ public sealed class UiaActionExecutor : IActionExecutor
         Keyboard.Type(VirtualKeyShort.RETURN);
         return true;
     }
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindow(string cls, string? title);
 
     private static bool TryShellStart(string target)
     {
