@@ -85,12 +85,12 @@ internal sealed partial class Visitor
 
     private static bool LayoutIsNight(DateTime now) => now.Hour is >= 18 or < 6;
 
-    private void StartPlay(ExtrasPlay play, ExtrasBeat? first = null, bool? lines = null)
+    private void StartPlay(ExtrasPlay play, ExtrasBeat? first = null, bool? lines = null, SceneKind kind = SceneKind.Play)
     {
         bool withLines = _director.Started(play);
         var beats = DuoDirector.Beats(play, Random.Shared, lines ?? withLines, first);
         var spot = FindSpot(play.Kinds);
-        StartScene(beats, SceneKind.Play, spot);
+        StartScene(beats, kind, spot);
     }
 
     private void TickDuo(ExtrasVisitor who)
@@ -151,7 +151,11 @@ internal sealed partial class Visitor
         }
     }
 
-    private void OnFireworks() => _fireworksUntil = Now + 45;   // the show takes a minute: as soon as nothing else is going on
+    private void OnFireworks()
+    {
+        _fireworksUntil = Now + 45;   // the show takes a minute: as soon as nothing else is going on
+        _pet?.StayUp();
+    }
 
     private void OnHerMoved()
     {

@@ -105,6 +105,9 @@ public class DuoTests
             new("look", ["blue", "màu xanh"], ["paint it", "sơn"], "blue"),
             new("surprise", ["roll the dice", "đổ xúc xắc"]),
             new("tidy", ["sweep up", "quét sân"]),
+            new("sleep", ["go to bed"]),
+            new("go", ["go to", "đi tới"]),
+            new("eat", ["=how about lunch"]),
         ],
         new() { ["cup"] = ["cup", "tách"], ["teacup"] = ["tea cup", "tách trà"], ["clock"] = ["clock", "đến"], ["wool"] = ["len"] },
         new() { ["left"] = ["left", "trái"], ["right"] = ["right", "phải"], ["up"] = ["up", "lên"], ["down"] = ["down", "xuống"] },
@@ -119,6 +122,8 @@ public class DuoTests
     [InlineData("Rewind!", "undo", null, null)]
     [InlineData("lui buoc di", "undo", null, null)]
     [InlineData("roll the dice", "surprise", null, null)]
+    [InlineData("go to the clock", "go", "clock", null)]
+    [InlineData("đi tới tách trà đi", "go", "teacup", null)]
     [InlineData("carry the cup left", "move", "cup", "left")]
     [InlineData("khiêng tách qua trái", "move", "cup", "left")]
     [InlineData("khieng tach tra sang phai", "move", "teacup", "right")]
@@ -136,6 +141,8 @@ public class DuoTests
     [Theory]
     [InlineData("hush now, little one", "calm")]
     [InlineData("go wild", "play")]
+    [InlineData("please go to bed", "sleep")]
+    [InlineData("How about lunch?", "eat")]
     public void CommandsAboutHer(string text, string what)
     {
         var got = DuoCommands.Read(Decor, text)!.Value;
@@ -157,6 +164,9 @@ public class DuoTests
     [InlineData("I will carry it to Hanoi next year")]
     [InlineData("I would carry a cup of tea to my grandmother")]
     [InlineData("how do you sweep up")]
+    [InlineData("how about lunch tomorrow")]
+    [InlineData("go to the shop")]
+    [InlineData("I have to go to the shop and buy a new clock")]
     [InlineData("mình đang quét sân")]
     [InlineData("quét sàn")]
     [InlineData("please rewind the film")]

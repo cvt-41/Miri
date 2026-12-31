@@ -72,6 +72,17 @@ public sealed class PetBehaviour
     public bool HoldStill { get; set; }
     /// <summary>Carried by the cursor during play (looks happy, not startled).</summary>
     public bool Riding { get; set; }
+    /// <summary>Asleep even while you use the PC.</summary>
+    public bool Bedtime
+    {
+        get => _bedtime;
+        set
+        {
+            if (_bedtime && !value && State == PetState.Sleeping) State = PetState.Sitting;
+            _bedtime = value;
+        }
+    }
+    private bool _bedtime;
     public Floor? CurrentFloor => _floor;
     public bool PointLeft { get; private set; }
 
@@ -519,14 +530,14 @@ public sealed class PetBehaviour
         // ---- sleep / wake
         if (State == PetState.Sleeping)
         {
-            if (idleMs < 1500)
+            if (idleMs < 1500 && !Bedtime)
             {
                 State = PetState.Sitting;
                 _wakeGrumpUntil = _clock + 1.2;
             }
             else return (PetAnimation.Sleep, false);
         }
-        if (!Paused && Mood == PetMood.Idle && idleMs > SleepAfterIdleMs &&
+        if (!Paused && Mood == PetMood.Idle && (idleMs > SleepAfterIdleMs || Bedtime && _clock >= _actUntil) &&
             State is PetState.Sitting or PetState.Walking)
         {
             State = PetState.Sleeping;

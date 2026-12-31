@@ -27,6 +27,7 @@ A tiny pixel kitten who lives on your Windows desktop. She walks along your task
 | **Her house** | Start menu → **Miri's House**, or tray → **Miri's house**: your desktop becomes her room. She naps in the bed, climbs the cat tree and watches TV. House tray icon → **Decorate** to move the furniture, change the colours or switch to the Tết room with its own furniture and fireworks. Your own wallpaper comes back when you quit the house. |
 | **Pick her language** | Tray → **Language**: Tiếng Việt or English for everything she says. Automatic follows your messages. |
 | **Dress her up** | Tray → **Miri's outfit**: none, or her Tết hat and scarf with a yellow or pink flower. Automatic puts them on at Tết. |
+| **Bedtime** | From 22:00 to 6:00 she sleeps behind your windows, in her bed when her house is open. Click her, pet her or open the chat and she is up for about 5 minutes. |
 | **Keep the laptop awake** | Tray → **Keep laptop awake**: while Miri runs, the PC and its screen don't go to sleep on their own. Closing the lid or pressing the power button still works as Windows is set up. |
 
 She never touches password fields or password managers, and never types anything that looks like a secret.

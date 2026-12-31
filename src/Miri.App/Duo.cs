@@ -8,10 +8,10 @@ internal sealed record ExtrasPlay(string Id, List<ExtrasBeat> Beats, List<string
 /// <summary>Lines: by the moment they are for. Things: name -> frames (base64 PNG).</summary>
 internal sealed record ExtrasDuo(List<ExtrasPlay> Plays, Dictionary<string, ExtrasText> Lines, Dictionary<string, List<string>> Things);
 
-/// <summary>Do: "tidy","look","surprise","move","undo","calm","play". Words: phrases; with "=" in front, the whole message. Verbs: if set, one of them stands right before the phrase.</summary>
+/// <summary>Do: "tidy","look","surprise","move","undo","calm","play","go","come","sit","sleep","wake","eat","tea","scene". Words: phrases; with "=" in front, the whole message. Verbs: if set, one of them stands right before the phrase.</summary>
 internal sealed record ExtrasCommand(string Do, List<string> Words, List<string>? Verbs = null, string? Look = null);
 
-/// <summary>Lines keys: "ask","ask-undo","done","no","locked","same","none","nothing" (nothing to undo),"where","tilted","calm","play","not-now","not-season". Yes/No: button texts. Chat: a message with one of these is talk, not a command.</summary>
+/// <summary>Lines keys: "ask","ask-undo","done","no","locked","same","none","nothing" (nothing to undo),"where","tilted","calm","play","not-now","not-season","full", and the wishes from "go" on. Yes/No: button texts. Chat: a message with one of these is talk, not a command, unless the whole message is one.</summary>
 internal sealed record ExtrasDecor(List<ExtrasCommand> Commands, Dictionary<string, List<string>> Kinds, Dictionary<string, List<string>> Ways, Dictionary<string, HouseLook> Looks, Dictionary<string, ExtrasText> Lines, ExtrasText Yes, ExtrasText No, List<string>? Chat = null);
 
 /// <summary>Pure scheduling and choice logic for scenes. No WPF dependencies.</summary>
@@ -90,6 +90,7 @@ internal sealed class DuoDirector(Random rng, Func<double> clock)
 /// </summary>
 internal static class DuoCommands
 {
+    private const int LongestGo = 8;
     private const int LongestWithoutWay = 5;   // words: more than that is talk about moving, not a wish without a direction
 
     public static (HouseArrange? What, string? Do, string? Line)? Read(ExtrasDecor decor, string text)
@@ -100,18 +101,20 @@ internal static class DuoCommands
         string? Longest(Dictionary<string, List<string>> map) =>
             map.SelectMany(m => m.Value.Where(Has).Select(p => (m.Key, norm(p).Length))).OrderByDescending(m => m.Length).FirstOrDefault().Key;
 
-        if (decor.Chat?.Exists(Has) == true) return null;
+        if (decor.Chat?.Exists(Has) == true && !decor.Commands.Exists(c => c.Words.Exists(w => w.StartsWith('=') && Has(w)))) return null;
         foreach (var cmd in decor.Commands)
         {
             if (!(cmd.Verbs is { } verbs ? verbs.Exists(v => cmd.Words.Exists(w => Has(v + " " + w))) : cmd.Words.Exists(Has))) continue;
             switch (cmd.Do)
             {
-                case "calm" or "play":
+                case "calm" or "play" or "come" or "sit" or "sleep" or "wake" or "eat" or "tea" or "scene":
                     return (null, cmd.Do, null);
                 case "tidy" or "surprise" or "undo":
                     return (new HouseArrange(cmd.Do), null, null);
                 case "look" when cmd.Look != null && decor.Looks.TryGetValue(cmd.Look, out var look):
                     return (new HouseArrange("look", Look: look), null, null);
+                case "go" when words.Count(c => c == ' ') - 1 <= LongestGo && Longest(decor.Kinds) is { } place:
+                    return (new HouseArrange("go", Kind: place), null, null);
                 case "move" when Longest(decor.Kinds) is { } kind:
                     if (Longest(decor.Ways) is { } way) return (new HouseArrange("move", Kind: kind, Way: way), null, null);
                     if (words.Count(c => c == ' ') - 1 <= LongestWithoutWay) return (null, null, "where");

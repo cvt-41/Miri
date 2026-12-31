@@ -35,7 +35,11 @@ internal sealed partial class Visitor
         bool hadPending = _previewTcs != null || _askingDecor;
         _previewTcs?.TrySetCanceled();
         _previewTcs = null;
-        if (_askingDecor) _shell.CancelAsk();
+        if (_askingDecor)
+        {
+            _shell.CancelAsk();
+            if (_pet is { IsDragging: false } him) him.Play(PetAnimation.Sit, 0.1);   // the bow is over
+        }
         if (_decorCts is { } cts)
         {
             _decorCts = null;
@@ -92,6 +96,7 @@ internal sealed partial class Visitor
             SayDecor(decor, "play");
             return true;
         }
+        if (OnWish(who, decor, cmd.Do ?? cmd.What?.Do ?? "", cmd.What?.Kind)) return true;
         if (cmd.Line != null)
         {
             SayDecor(decor, cmd.Line);
@@ -176,7 +181,7 @@ internal sealed partial class Visitor
             finally
             {
                 _askingDecor = false;
-                if (_pet == him && !him.IsDragging) him.Play(PetAnimation.Sit, 0.1);   // the bow is over
+                if (!cts.IsCancellationRequested && _pet == him && !him.IsDragging) him.Play(PetAnimation.Sit, 0.1);   // the bow is over (CancelDecor ends it itself)
             }
 
             if (!ReferenceEquals(_decorCts, cts) || cts.IsCancellationRequested || _pet == null || !_house.Connected) return;

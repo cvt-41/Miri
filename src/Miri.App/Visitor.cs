@@ -167,7 +167,7 @@ internal sealed partial class Visitor
         bool atEase = !_pet.Paused && !_pet.HoldStill && _pet.Mood == PetMood.Idle && !_pet.IsDragging;
         bool canCome = atEase && (_pet.Visiting != null ||
             _pet.State is PetState.Sitting or PetState.Walking && _pet.CurrentAnimation is PetAnimation.Sit or PetAnimation.Walk or PetAnimation.Think);
-        _mind.Tick(new PetNow(_pet.Visiting, atEase && Mischief.IsFree(_pet), canCome, atEase, PetController.IdleMilliseconds()));
+        _mind.Tick(new PetNow(_pet.Visiting, atEase && Mischief.IsFree(_pet), canCome || atEase && _pet is { Bedtime: true, State: PetState.Sleeping }, atEase, PetController.IdleMilliseconds(), _pet.Bedtime));
         if (!Playing && !DecorBusy) TickDuo(who);
         if (!Playing && !DecorBusy) TickSmallHelp();
     }
@@ -278,6 +278,8 @@ internal sealed partial class Visitor
 
     private void OnSceneTick()
     {
+        _her.StayUp();
+        _pet?.StayUp();
         if (ShouldInterrupt())
         {
             EndScene(done: false);

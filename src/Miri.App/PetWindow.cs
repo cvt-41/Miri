@@ -56,7 +56,7 @@ public sealed class PetWindow : Window
         };
 
         _topmostTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
-        _topmostTimer.Tick += (_, _) => KeepOnTop();
+        _topmostTimer.Tick += (_, _) => KeepInPlace();
     }
 
     public IntPtr Handle { get; private set; }
@@ -118,11 +118,15 @@ public sealed class PetWindow : Window
             _lastPx = px;
     }
 
-    private void KeepOnTop()
+    /// <summary>On top; at bedtime behind all app windows, but in front of the furniture.</summary>
+    private void KeepInPlace()
     {
+        var every = TimeSpan.FromSeconds(_pet.Bedtime ? 0.5 : 2);   // sooner back when she's needed or the desktop is shown
+        if (_topmostTimer.Interval != every) _topmostTimer.Interval = every;
         if (TrayIcon.MenuOpen) return;   // she would be drawn over her own tray menu
+        var app = _pet.Bedtime ? Win32.LowestAppWindow() : IntPtr.Zero;
         if (Handle != IntPtr.Zero)
-            Win32.SetWindowPos(Handle, Win32.HWND_TOPMOST, 0, 0, 0, 0, Win32.SWP_NOMOVE | Win32.SWP_NOSIZE | Win32.SWP_NOACTIVATE);
+            Win32.SetWindowPos(Handle, app != IntPtr.Zero ? app : Win32.HWND_TOPMOST, 0, 0, 0, 0, Win32.SWP_NOMOVE | Win32.SWP_NOSIZE | Win32.SWP_NOACTIVATE);
     }
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)

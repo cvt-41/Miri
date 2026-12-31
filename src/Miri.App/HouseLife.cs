@@ -127,6 +127,7 @@ internal sealed class HouseLife
         }
         else if (m.Type == HouseProtocol.Call)
         {
+            _pet.StayUp();
             _mind.OnCall(m.Id);
             Tick();
         }
@@ -136,7 +137,11 @@ internal sealed class HouseLife
         }
         else if (m.Type == HouseProtocol.Try)
         {
-            if (m.Id == "fireworks") Fireworks?.Invoke();
+            if (m.Id == "fireworks")
+            {
+                _pet.StayUp();
+                Fireworks?.Invoke();
+            }
             else if (_extras != null) OnTry(m.Id, m.Text);
         }
     }
@@ -176,6 +181,7 @@ internal sealed class HouseLife
     public bool Fed()
     {
         if (!_connected || _extras?.Lead is not { Length: > 0 } lead) return false;
+        _pet.StayUp();
         _mind.CallTo(lead);
         Tick();
         return true;
@@ -208,6 +214,7 @@ internal sealed class HouseLife
     {
         if (!_connected) return;
         SendTheme();
+        if (_mind.Called) _pet.StayUp();
         _extras?.Tick(PetController.IdleMilliseconds() < 60_000, _uiBusy());
         bool atEase = AtEase;
         if (_extras is { Open: true } extras)
@@ -221,7 +228,7 @@ internal sealed class HouseLife
                 // Windows calls the bare desktop "busy" too: then her furniture can be seen
                 CanGo: free && (_mind.Seen(null).Count > 0 || Win32.CanShowProp())));
         }
-        _mind.Tick(new PetNow(_pet.Visiting, atEase && Mischief.IsFree(_pet), CanCome, atEase, PetController.IdleMilliseconds()));
+        _mind.Tick(new PetNow(_pet.Visiting, atEase && Mischief.IsFree(_pet), CanCome || atEase && _pet is { Bedtime: true, State: PetState.Sleeping }, atEase, PetController.IdleMilliseconds(), _pet.Bedtime));
         Ticked?.Invoke();
     }
 }

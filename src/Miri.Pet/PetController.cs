@@ -113,6 +113,15 @@ public sealed class PetController
         set { Wake(); _b.HoldStill = value; }
     }
 
+    private readonly Rest _rest = new(() => HouseClock.Now, () => Environment.TickCount64 / 1000.0);
+
+    /// <summary>It's night, or time for a nap: she sleeps, behind your windows.</summary>
+    public bool Bedtime => _b.Bedtime;
+    /// <summary>Someone needs her: up for a few minutes, also at night.</summary>
+    public void StayUp() { Wake(); _rest.StayUp(); }
+    /// <summary>Sleeps for a while, also by day, once nobody is chatting with her.</summary>
+    public void Nap() => _rest.Nap();
+
     /// <summary>Carrying held files: draws the bundle on her sprite.</summary>
     public bool Holding
     {
@@ -296,7 +305,7 @@ public sealed class PetController
     /// <summary>Stroked by the mouse: purr for a few seconds.</summary>
     public void Pet()
     {
-        Wake();
+        StayUp();
         if (_pinching) return;
         if (_sulking)
         {
@@ -321,7 +330,7 @@ public sealed class PetController
     public void HoldPose(PetAnimation anim, double seconds) { Wake(); _b.HoldPose(anim, seconds); }
 
     /// <summary>Eat from the bowl, then look happy; false = still full (head shake instead).</summary>
-    public bool Feed() { Wake(); return _b.Feed(); }
+    public bool Feed() { StayUp(); return _b.Feed(); }
 
     /// <summary>Show an animation for a few seconds while she sits (e.g. Smug after a tease).</summary>
     public void Play(PetAnimation anim, double seconds)
@@ -430,7 +439,7 @@ public sealed class PetController
     /// <summary>Called by the host when the kitten was clicked (not dragged).</summary>
     public void RaiseClicked()
     {
-        Wake();
+        StayUp();
         if (Playing) { StopPlay(); return; }   // a click ends the game
         _b.Poke();
         Clicked?.Invoke();
@@ -741,6 +750,7 @@ public sealed class PetController
         if (_sulking && now >= _sulkUntil) _sulking = false;
         if (_pinching) _b.Play(PetAnimation.Pinch, 0.3);
         else if (_sulking && _b.Mood == PetMood.Idle && !IsDragging) _b.Play(PetAnimation.Sulk, 0.3);
+        _b.Bedtime = _rest.Due(busy: HoldStill || Mood != PetMood.Idle || Playing || IsDragging || _pinching);
         var (anim, mirrored) = _b.Tick(dt, _floors.Floors, WorkArea, idle, cursor);
         if (_calmDays && anim is PetAnimation.Sulk or PetAnimation.Sad) anim = PetAnimation.Sit;
         if (Playing && !_b.Riding && anim is not (PetAnimation.Walk or PetAnimation.Jump or PetAnimation.Fall or PetAnimation.Crouch))

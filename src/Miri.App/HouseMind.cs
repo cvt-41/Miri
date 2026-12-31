@@ -7,7 +7,8 @@ namespace Miri.App;
 /// <param name="Free">Nothing going on: the same test as for teasing.</param>
 /// <param name="CanCome">She may set off for a call or for bed, also from other furniture.</param>
 /// <param name="AtEase">Nobody is chatting with her: she may be woken or leave the bed.</param>
-internal readonly record struct PetNow(string? Visiting, bool Free, bool CanCome, bool AtEase, uint IdleMs);
+/// <param name="Bedtime">To bed now, whether you are there or not.</param>
+internal readonly record struct PetNow(string? Visiting, bool Free, bool CanCome, bool AtEase, uint IdleMs, bool Bedtime = false);
 
 /// <summary>
 /// Decides when she visits which furniture (docs/house/PLAN.md, section 4). Pure logic: <see cref="HouseLife"/>
@@ -22,7 +23,7 @@ internal sealed class HouseMind(Func<HouseSpot, bool> visit, Action<bool> endVis
 
     private List<HouseSpot> _spots = [];
     private HouseSpot? _at;               // going to or using, where it is now
-    private bool _there, _forTheNight;
+    private bool _there, _forTheNight, _bedtime;
     private double _bedUntil;
     private double _nextAt = clock() + Pause(rng);
     private string? _last;
@@ -37,6 +38,9 @@ internal sealed class HouseMind(Func<HouseSpot, bool> visit, Action<bool> endVis
     public string? Lead { get; set; }
     /// <summary>Kinds she goes to when she's put down beside or on them, and where she stays long enough for a word.</summary>
     public IReadOnlyCollection<string> Beside { get; set; } = [];
+
+    /// <summary>The house has a seat for her now.</summary>
+    public bool Called => Seat != null;
 
     /// <summary>The furniture she is going to or using.</summary>
     public string? Prop => _at?.Prop;
@@ -59,7 +63,7 @@ internal sealed class HouseMind(Func<HouseSpot, bool> visit, Action<bool> endVis
         if (_at is not { } old) return;
         var now = _spots.Find(s => s.Id == old.Id);
         // the bowl counts as not visible once she eats from it
-        if (now == null || (old.Visible && !now.Visible && now.Kind != "bowl"))
+        if (now == null || (old.Visible && !now.Visible && now.Kind != "bowl" && !(_forTheNight && _bedtime)))
         {
             endVisit(true);
             Over();
@@ -139,7 +143,8 @@ internal sealed class HouseMind(Func<HouseSpot, bool> visit, Action<bool> endVis
     {
         double now = clock();
         if (_at != null && !_there && pet.Visiting != _at.Id) Over();   // something stopped her on the way
-        bool away = pet.IdleMs >= BedAfterIdleMs, inBed = _there && _at?.Kind == "bed";
+        _bedtime = pet.Bedtime;
+        bool away = _bedtime || pet.IdleMs >= BedAfterIdleMs, inBed = _there && _at?.Kind == "bed";
 
         if (_forTheNight || inBed)
         {
@@ -163,7 +168,10 @@ internal sealed class HouseMind(Func<HouseSpot, bool> visit, Action<bool> endVis
 
         if (away)
         {
-            if (pet.CanCome && _spots.Find(s => s is { Kind: "bed", Visible: true } && s.Prop != Taken) is { } bed) _forTheNight = Go(bed);
+            // at bedtime she sleeps behind your windows, so the bed may be covered; the rug is for whoever finds it taken
+            HouseSpot? Free(string kind) => _spots.Find(s => s.Kind == kind && (s.Visible || _bedtime) && s.Prop != Taken);
+            if (pet.CanCome && (Free("bed") ?? (_bedtime ? Free("rug") : null)) is { } bed)
+                _forTheNight = Go(bed with { Anim = "Sleep", Then = null, Seconds = double.PositiveInfinity });
             return;
         }
 

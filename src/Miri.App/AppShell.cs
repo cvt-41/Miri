@@ -466,7 +466,13 @@ internal sealed class AppShell : IMiriEvents, IApprovalGate
     }
 
     /// <summary>Cancels a pending Yes/No question (never a real approval).</summary>
-    public void CancelAsk() => _bubble.CancelYesNo();
+    public void CancelAsk()
+    {
+        _askGen++;   // Ask() ends later and must not hide what is said next
+        _asker = null;
+        _bubble.CancelYesNo();
+        if (!_bubble.ApprovalPending && !_busy) _bubble.HideBubble();
+    }
 
     // ------------------------------------------------------------------ misc
 

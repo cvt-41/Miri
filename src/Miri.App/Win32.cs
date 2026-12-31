@@ -55,6 +55,30 @@ internal static class Win32
         catch (Exception) { return false; }
     }
 
+    private delegate bool EnumWindowsProc(IntPtr h, IntPtr l);
+    [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc each, IntPtr l);
+    [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr h);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string? cls, string? title);
+    [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr h, int attribute, out int value, int size);
+    private const long WS_EX_TOPMOST = 0x00000008L;
+    private const int DWMWA_CLOAKED = 14;
+
+    /// <summary>The app window furthest back that is still in front of the desktop; zero: none, the desktop is showing.</summary>
+    public static IntPtr LowestAppWindow()
+    {
+        IntPtr lowest = IntPtr.Zero;
+        EnumWindows((h, _) =>   // front to back
+        {
+            if (!IsWindowVisible(h)) return true;
+            if (FindWindowEx(h, IntPtr.Zero, "SHELLDLL_DefView", null) != IntPtr.Zero) return false;
+            if (!IsIconic(h) && (GetWindowLongPtr(h, GWL_EXSTYLE).ToInt64() & (WS_EX_TOPMOST | WS_EX_TOOLWINDOW)) == 0 &&
+                !(DwmGetWindowAttribute(h, DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0 && cloaked != 0)) lowest = h;
+            return true;
+        }, IntPtr.Zero);
+        return lowest;
+    }
+
     public static void RemoveExStyle(IntPtr hwnd, long bits)
     {
         long ex = GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64();
