@@ -17,7 +17,7 @@ internal sealed partial class Visitor
         switch (wish)
         {
             case "eat":
-                if (him.Feed()) After(5, () => SayDecor(decor, "eat")).Start();
+                if (him.Feed()) Afterwards(() => SayDecor(decor, "eat"));
                 else SayDecor(decor, "full");
                 break;
             case "sit":
@@ -27,7 +27,7 @@ internal sealed partial class Visitor
             case "sleep":
                 SayDecor(decor, wish);
                 him.Nap();
-                After(5, () => { if (him.HoldStill && !_shell.Typing && !_shell.IsBusy) _shell.CloseBubble(); }).Start();   // sleeps once it's closed
+                Afterwards(() => { if (him.HoldStill && !_shell.Typing && !_shell.IsBusy) _shell.CloseBubble(); });   // sleeps once it's closed
                 break;
             case "wake":
                 him.StayUp();
@@ -55,6 +55,12 @@ internal sealed partial class Visitor
                 break;
         }
         return true;
+    }
+
+    private void Afterwards(Action what)
+    {
+        _wishTimer = After(5, what);
+        _wishTimer.Start();
     }
 
     private void Perform(ExtrasBeat beat, HouseSpot? spot = null)

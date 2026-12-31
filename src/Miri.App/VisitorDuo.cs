@@ -23,7 +23,7 @@ internal sealed partial class Visitor
     private double _watchLandUntil;
     private double _fireworksUntil;
     private readonly Dictionary<string, double> _lastPat = [];
-    private DispatcherTimer? _teaseTimer, _patTimer;
+    private DispatcherTimer? _teaseTimer, _patTimer, _wishTimer;
     private string? _pendingPatKey;
     private bool _pendingPatHer;
 
@@ -141,7 +141,7 @@ internal sealed partial class Visitor
 
         var nowTime = HouseClock.Now;
         var day = ExtrasRules.Day(nowTime);
-        if (!PaceOff && _extras.Welcomed && !DecorBusy && nowTime.Hour < 5 && _lateNight != day &&
+        if (!PaceOff && _extras.Welcomed && !DecorBusy && nowTime is { Hour: 21, Minute: >= 30 } && _lateNight != day &&
             PetController.IdleMilliseconds() < 60_000 && BothFree() &&
             _spots?.Exists(s => s.Kind == "lamp") == true &&
             duo.Lines.TryGetValue("late", out var lateLine) && who.Decor is { } decor)
@@ -253,6 +253,7 @@ internal sealed partial class Visitor
     {
         _teaseTimer?.Stop();
         _patTimer?.Stop();
+        _wishTimer?.Stop();
         _watchLand = false;
     }
 

@@ -122,7 +122,11 @@ internal sealed class Seasons
 
     internal void PlayCarp() => ShowProp(w => w.StartCarp(_pet.Bounds));
 
-    internal void PlayFireworks() => ShowProp(w => w.StartFireworks(_pet.Bounds));
+    internal void PlayFireworks()
+    {
+        _pet.StayUp();   // midnight is past her bedtime
+        ShowProp(w => w.StartFireworks(_pet.Bounds));
+    }
 
     public void Stop()
     {

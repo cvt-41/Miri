@@ -78,6 +78,7 @@ internal sealed partial class Visitor
     {
         if (_extras.Visitor is not { Decor: { } decor } who) return false;
         if (DuoCommands.Read(decor, said) is not { } cmd) return false;
+        _wishTimer?.Stop();   // the end of an older wish must not touch this one
 
         if (_shell.IsBusy)
         {
